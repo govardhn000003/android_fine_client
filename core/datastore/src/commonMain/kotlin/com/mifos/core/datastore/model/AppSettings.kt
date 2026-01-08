@@ -19,10 +19,10 @@ data class AppSettings(
     val appTheme: DarkThemeConfig = DarkThemeConfig.FOLLOW_SYSTEM,
     val language: LanguageConfig,
 ) {
-    companion object {
+    companion object {  //https://tt.mifos.community/
         val DEFAULT = AppSettings(
             tenant = "default",
-            baseUrl = "https://tt.mifos.community/",
+            baseUrl = "http://192.168.10.88:8443/fineract-provider/api/v1/",
             appTheme = DarkThemeConfig.FOLLOW_SYSTEM,
             language = LanguageConfig.DEFAULT,
         )

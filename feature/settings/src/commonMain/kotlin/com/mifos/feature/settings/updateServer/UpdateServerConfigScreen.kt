@@ -207,7 +207,7 @@ internal fun UpdateServerConfigScreenContent(
                         onClick = {
                             onEvent(UpdateServerConfigEvent.UpdateProtocol(ServerConfig.LOCALHOST.protocol))
                             onEvent(UpdateServerConfigEvent.UpdateEndPoint(ServerConfig.LOCALHOST.endPoint))
-                            onEvent(UpdateServerConfigEvent.UpdatePort(ServerConfig.LOCALHOST.port))
+                            onEvent(UpdateServerConfigEvent.UpdatePort(ServerConfig.LOCALHOST.port.toString()))
                         },
                         modifier = Modifier
                             .height(DesignToken.sizes.profile)
@@ -413,12 +413,12 @@ internal fun UpdateServerConfigScreenContent(
                     fontFamily = FontFamily.SansSerif,
                 )
                 MifosOutlinedTextField(
-                    value = serverConfig.port,
+                    value = serverConfig.port.toString(),
                     leadingIcon = MifosIcons.Link,
                     isError = portError != null,
                     errorText = portError,
                     keyboardType = KeyboardType.Number,
-                    errorTextTag = serverConfig.port,
+                    errorTextTag = serverConfig.port.toString(),
                     onValueChange = {
                         onEvent(UpdateServerConfigEvent.UpdatePort(it))
                     },
@@ -643,7 +643,7 @@ private fun UpdateServerConfigScreenEmptyData() {
                 protocol = "",
                 endPoint = "",
                 apiPath = "",
-                port = "",
+                port = 8080,
                 tenant = "",
             ),
             onEvent = {},

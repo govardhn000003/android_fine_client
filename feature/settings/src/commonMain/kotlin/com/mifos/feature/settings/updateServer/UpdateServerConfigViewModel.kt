@@ -61,7 +61,7 @@ class UpdateServerConfigViewModel(
     )
 
     val portError = snapshotFlow { _state.value.port }.mapLatest {
-        validator.validatePort(it).message
+        validator.validatePort(it.toString()).message
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -97,8 +97,11 @@ class UpdateServerConfigViewModel(
             }
 
             is UpdateServerConfigEvent.UpdatePort -> {
+                val tempPort: String = event.port
+                val portInt: Int = tempPort.toIntOrNull() ?: 8443  // Convert String to Int
+
                 _state.value = _state.value.copy(
-                    port = event.port,
+                    port = portInt,  // Now it's an Int
                 )
             }
 

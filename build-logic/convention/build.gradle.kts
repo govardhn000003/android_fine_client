@@ -120,5 +120,9 @@ gradlePlugin {
             id = "mifos.kmp.room"
             implementationClass = "KMPRoomConventionPlugin"
         }
+        register("mifosKoinAndroid") {
+            id = "mifos.koin.android"
+            implementationClass = "KoinAndroidConventionPlugin"
+        }
     }
 }

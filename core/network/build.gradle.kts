@@ -8,6 +8,7 @@
  * See https://github.com/openMF/android-client/blob/master/LICENSE.md
  */
 plugins {
+    //alias(libs.plugins.mifos.koin.android)
     alias(libs.plugins.mifos.kmp.library)
     alias(libs.plugins.ktorfit)
     alias(libs.plugins.kotlin.parcelize)
@@ -24,13 +25,23 @@ android {
         }
     }
 
+    defaultConfig {
+
+        buildConfigField(
+            "String",
+            "BASE_URL",
+            "\"http://192.168.10.88:8443/fineract-provider/api/v1/\""
+        )
+    }
+
     buildFeatures {
         buildConfig = true
     }
+
 }
 
-kotlin{
-    sourceSets{
+kotlin {
+    sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)

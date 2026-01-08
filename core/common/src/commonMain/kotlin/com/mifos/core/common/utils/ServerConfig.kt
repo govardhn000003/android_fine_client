@@ -22,28 +22,34 @@ data class ServerConfig(
     val endPoint: String,
     @SerialName("api_path")
     val apiPath: String,
-    val port: String,
+    val port: Int,
     val tenant: String,
 ) : Parcelable {
     companion object {
         val DEFAULT = ServerConfig(
-            protocol = "https://",
-            endPoint = "tt.mifos.community",
+            protocol = "http",
+            endPoint = "192.168.10.88",
             apiPath = "/fineract-provider/api/v1/",
-            port = "80",
+            port = 8443,
             tenant = "default",
         )
 
         val LOCALHOST = ServerConfig(
-            protocol = "http://",
+            protocol = "http",
             endPoint = "localhost",
             apiPath = "/fineract-provider/api/v1/",
-            port = "8080",
+            port = 8080,
             tenant = "default",
         )
     }
+
+    init {
+        require(port in 1..65535) { "Port must be between 1 and 65535" }
+    }
+
 }
 
+
 fun ServerConfig.getInstanceUrl(): String {
-    return "$protocol$endPoint$apiPath"
+    return "$protocol://$endPoint:$port$apiPath"
 }
