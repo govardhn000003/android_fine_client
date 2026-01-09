@@ -74,7 +74,9 @@ internal fun CenterListScreen(
     onCenterSelect: (Int) -> Unit,
     viewModel: CenterListViewModel = koinViewModel(),
 ) {
+        // Ui Observes StateFlow inside the ViewModel.
     val refreshState by viewModel.isRefreshing.collectAsStateWithLifecycle()
+        // Whenever View-model updates state, Ui Recomposes automatically.
     val state by viewModel.centerListUiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(key1 = true) {
