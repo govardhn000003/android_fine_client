@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import co.touchlab.kermit.Logger
 import com.mifos.core.designsystem.component.MifosScaffold
 import com.mifos.core.designsystem.theme.DesignToken
 import com.mifos.core.designsystem.theme.MifosTypography
@@ -240,8 +241,13 @@ private fun ClientIdentifiersDialog(
     state: ClientIdentifiersListState,
     onAction: (ClientIdentifiersListAction) -> Unit,
 ) {
+
+    Logger.d("Identifiers", Throwable("Dialog state = ${state.dialogState}"))
+
     when (state.dialogState) {
+
         is ClientIdentifiersListState.DialogState.Error -> {
+
             MifosAlertDialog(
                 dialogTitle = stringResource(Res.string.client_identifiers_error_text),
                 dialogText = state.dialogState.message,
@@ -262,7 +268,7 @@ private fun ClientIdentifiersDialog(
             MifosAlertDialog(
                 dialogTitle = stringResource(Res.string.client_identifiers_identities_success_text),
                 dialogText = stringResource(Res.string.client_identifiers_identities_client_identifier_deletion_success) +
-                    " " + state.dialogState.id,
+                        " " + state.dialogState.id,
                 onDismissRequest = { onAction.invoke(ClientIdentifiersListAction.CloseDialog) },
                 onConfirmation = { onAction.invoke(ClientIdentifiersListAction.CloseDialog) },
             )

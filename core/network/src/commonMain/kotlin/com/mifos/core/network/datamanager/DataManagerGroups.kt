@@ -12,10 +12,16 @@ package com.mifos.core.network.datamanager
 import com.mifos.core.common.utils.Page
 import com.mifos.core.datastore.UserPreferencesRepository
 import com.mifos.core.model.objects.clients.ActivatePayload
+import com.mifos.core.model.objects.groups.GetAllGroupsIdFilterResponse
+import com.mifos.core.model.objects.groups.TransferClientsResponse
+import com.mifos.core.model.objects.groups.TransferGroupClientsPayload
 import com.mifos.core.model.objects.responses.SaveResponse
 import com.mifos.core.network.BaseApiManager
+import com.mifos.core.network.mappers.clients.GetClientResponseMapper
+import com.mifos.core.network.mappers.clients.GetClientResponseMapper.mapFromEntity
 import com.mifos.core.network.mappers.groups.GetGroupsResponseMapper
 import com.mifos.room.entities.accounts.GroupAccounts
+import com.mifos.room.entities.client.ClientEntity
 import com.mifos.room.entities.group.GroupEntity
 import com.mifos.room.entities.group.GroupPayloadEntity
 import com.mifos.room.entities.group.GroupWithAssociations
@@ -27,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.Serializable
 
 /**
  * This DataManager is for Managing Groups API, In which Request is going to Server
@@ -155,7 +162,7 @@ class DataManagerGroups(
     /**
      * This Method Fetch the Clients that are attached to the Group.
      * @param groupId Group Id
-     * @return GroupWithAssociations
+     * @return GroupWithAssociated Clients.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun getGroupWithAssociations(groupId: Int): Flow<GroupWithAssociations> {
@@ -266,4 +273,80 @@ class DataManagerGroups(
     ): HttpResponse {
         return mBaseApiManager.groupService.activateGroup(groupId, activatePayload)
     }
+
+    suspend fun searchClients(query: String,offset: Int, limit: Int): List<ClientEntity> {
+        val trimmedQuery = query.trim()
+
+        val response = mBaseApiManager.clientsApi.retrieveAll21(
+            displayName = trimmedQuery,   // primary search
+            externalId = trimmedQuery,    // secondary search
+            offset = offset,
+            limit = limit
+        )
+
+        val page = mapFromEntity(response)
+
+        return page.pageItems
+
+    }
+
+    //
+    suspend fun addClientToGroup(groupId: Int, clientId: Int) {
+        mBaseApiManager.clientsApi.addClientToGroup(
+            groupId = groupId,
+            body = AddClientToGroupRequest(
+                clientMembers = listOf(clientId)
+            )
+        )
+    }
+
+    @Serializable
+    data class AddClientToGroupRequest(
+        val clientMembers: List<Int>
+    )
+
+    @Serializable
+    data class UpdateGroupRequest(
+        val name: String,
+        val externalId: String?,
+        val staffId: Int?
+    )
+
+    // Transfer Group Clients.
+/*    fun transferClientsBetweenGroups(
+        sourceGroupId: Int,
+        payload: TransferGroupClientsPayload,
+    ): Flow<TransferClientsResponse> {
+
+        return mBaseApiManager
+            .groupService
+            .transferClientsBetweenGroups(
+                sourceGroupId = sourceGroupId,
+                payload = payload,
+            )
+    }*/
+
+    fun transferClientsBetweenGroups(
+        sourceGroupId: Int,
+        payload: TransferGroupClientsPayload,
+    ): Flow<TransferClientsResponse> {
+
+        return mBaseApiManager
+            .groupService
+            .transferClientsBetweenGroups(
+                sourceGroupId = sourceGroupId,
+                payload = payload,
+            )
+    }
+
+    // Get All Groups Filter ByIdName
+    fun getAllGroupsFilterByIdName():
+            Flow<List<GetAllGroupsIdFilterResponse>> {
+        return mBaseApiManager
+            .groupService
+            .getAllGroupsFilterByIdName()
+
+    }
+
 }
+

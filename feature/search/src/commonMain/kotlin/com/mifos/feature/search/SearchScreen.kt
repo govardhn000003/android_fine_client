@@ -10,6 +10,7 @@
 package com.mifos.feature.search
 
 import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,9 @@ import com.mifos.core.ui.util.DevicePreview
 import com.mifos.feature.search.components.SearchBox
 import com.mifos.feature.search.components.SearchScreenResult
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.mifos.core.ui.components.CommonSearchBar
 
 @Composable
 fun SearchScreen(
@@ -57,6 +61,83 @@ fun SearchScreen(
     )
 }
 
+
+@Composable
+internal fun SearchScreenContent(
+    state: SearchScreenState,
+    searchResultState: SearchResultState,
+    onEvent: (SearchScreenEvent) -> Unit,
+    onFabClick: (FabType) -> Unit,
+    onResultItemClick: (SearchedEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var fabButtonState by remember {
+        mutableStateOf<FabButtonState>(FabButtonState.Collapsed)
+    }
+
+    MifosScaffold(
+        modifier = modifier,
+        floatingActionButton = {
+            MultiFloatingActionButton(
+                fabButtons = listOf(
+                    FabButton.VectorFab(FabType.CLIENT, MifosIcons.Person),
+                    FabButton.VectorFab(FabType.CENTER, MifosIcons.buildingIcon),
+                    FabButton.VectorFab(FabType.GROUP, MifosIcons.People),
+                ),
+                fabButtonState = fabButtonState,
+                onFabButtonStateChange = { fabButtonState = it },
+                onFabClick = onFabClick,
+            )
+        },
+        snackbarHostState = snackbarHostState,
+    ) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+
+            //  NEW SEARCH BAR
+            CommonSearchBar(
+                modifier = Modifier.padding(horizontal = 10.5.dp, vertical = 4.dp),
+
+                filterTypes = listOf("All") + FilterOption.values.map { it.label },
+
+                searchText = state.searchText,
+
+                onSearchTextChanged = {
+                    onEvent(SearchScreenEvent.UpdateSearchText(it))
+                },
+
+                onSearch = {
+                    onEvent(SearchScreenEvent.PerformSearch)
+                },
+
+                onFilterSelected = { selected ->
+                    val filter = if (selected == "All") {
+                        null
+                    } else {
+                        FilterOption.values.find { it.label == selected }
+                    }
+
+                    onEvent(SearchScreenEvent.UpdateSelectedFilter(filter))
+                }
+            )
+
+            //  EXISTING RESULT UI (UNCHANGED)
+            SearchScreenResult(
+                modifier = Modifier.weight(1f),
+                searchResultState = searchResultState,
+                onResultItemClick = onResultItemClick,
+            )
+        }
+    }
+}
+
+/*
 @VisibleForTesting
 @Composable
 internal fun SearchScreenContent(
@@ -105,6 +186,7 @@ internal fun SearchScreenContent(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.Start,
         ) {
+
             SearchBox(
                 modifier = Modifier
                     .padding(horizontal = 16.dp),
@@ -120,6 +202,7 @@ internal fun SearchScreenContent(
         }
     }
 }
+*/
 
 @DevicePreview
 @Composable

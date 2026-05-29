@@ -9,10 +9,13 @@
  */
 package com.mifos.feature.groups.di
 
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mifos.feature.groups.createNewGroup.CreateNewGroupViewModel
+import com.mifos.feature.groups.editGroup.GroupEditViewModel
 import com.mifos.feature.groups.groupDetails.GroupDetailsViewModel
 import com.mifos.feature.groups.groupList.GroupsListViewModel
 import com.mifos.feature.groups.syncGroupDialog.SyncGroupsDialogViewModel
+import com.mifos.feature.groups.transferGroupClients.TransferGroupClientsViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -21,4 +24,7 @@ val GroupsModule = module {
     viewModelOf(::GroupDetailsViewModel)
     viewModelOf(::GroupsListViewModel)
     viewModelOf(::SyncGroupsDialogViewModel)
+    viewModelOf(::GroupEditViewModel)
+    viewModelOf(::TransferGroupClientsViewModel)
+
 }

@@ -15,7 +15,9 @@ import com.mifos.core.data.repository.LoanAccountApprovalRepository
 import com.mifos.core.model.objects.account.loan.LoanApproval
 import com.mifos.core.network.DataManager
 import com.mifos.core.network.GenericResponse
+import com.mifos.room.entities.accounts.loans.LoanWithAssociationsEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 /**
  * Created by Aditya Gupta on 10/08/23.
@@ -24,11 +26,29 @@ class LoanAccountApprovalRepositoryImp(
     private val dataManager: DataManager,
 ) : LoanAccountApprovalRepository {
 
-    override fun approveLoan(
+    /*override fun approveLoan(
         loanId: Int,
         loanApproval: LoanApproval?,
     ): Flow<DataState<GenericResponse>> {
         return dataManager.approveLoan(loanId, loanApproval)
+            .asDataStateFlow()
+    }*/
+
+    override fun approveLoan(
+        loanId: Int,
+        loanApproval: LoanApproval?,
+    ): Flow<DataState<GenericResponse>> = flow {
+        emit(DataState.Loading)
+        try {
+            val response = dataManager.approveLoan(loanId, loanApproval)
+            emit(DataState.Success(response))
+        } catch (e: Exception) {
+            emit(DataState.Error(e))
+        }
+    }
+
+    override fun getLoanById(loanId: Int): Flow<DataState<LoanWithAssociationsEntity?>> {
+        return dataManager.getLoanById(loanId)
             .asDataStateFlow()
     }
 }

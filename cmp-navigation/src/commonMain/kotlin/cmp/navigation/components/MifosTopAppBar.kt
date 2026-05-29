@@ -56,13 +56,15 @@ fun MifosTopAppBar(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+/*
                     Image(
                         painter = painterResource(org.mifos.navigation.generated.resources.Res.drawable.topbarlogo),
                         contentDescription = "Mifos Logo",
                     )
+*/
                     Spacer(Modifier.width(DesignToken.spacing.mediumSmall))
                     Text(
-                        text = stringResource(Res.string.core_designsystem_app_title),
+                        text = ""/*stringResource(Res.string.core_designsystem_app_title)*/,
                         style = MaterialTheme.typography.titleLarge,
                         color = AppColors.titleColorTopAbbBar,
                     )

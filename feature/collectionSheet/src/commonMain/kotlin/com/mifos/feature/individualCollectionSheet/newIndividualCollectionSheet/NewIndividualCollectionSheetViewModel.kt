@@ -87,4 +87,14 @@ class NewIndividualCollectionSheetViewModel(
     private inline fun updateUiState(update: (NewIndividualCollectionSheetUiState) -> NewIndividualCollectionSheetUiState) {
         uiStateInternal.value = update(uiStateInternal.value)
     }
+
+    fun clearCollectionSheet() {
+        updateUiState {
+            it.copy(
+                individualCollectionSheet = null,
+            )
+        }
+    }
+
+
 }

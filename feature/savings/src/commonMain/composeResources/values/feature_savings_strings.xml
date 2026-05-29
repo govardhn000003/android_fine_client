@@ -151,6 +151,7 @@
 
     <!-- Handle Error-->
     <string name="field_empty_msg">This field cannot be empty</string>
+    <string name="status">Approve Status</string>
 
 </resources>
 

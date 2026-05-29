@@ -32,6 +32,7 @@ fun NavGraphBuilder.clientProfileDestination(
     viewAssociatedAccounts: (Int) -> Unit,
     navigateToAddCharge: (Int) -> Unit,
     pinpointLocation: (Int) -> Unit,
+    addEKyc:(Int) -> Unit
 ) {
     composable<ClientProfileRoute> {
         ClientProfileScreen(
@@ -44,10 +45,11 @@ fun NavGraphBuilder.clientProfileDestination(
             viewAssociatedAccounts = viewAssociatedAccounts,
             pinpointLocation = pinpointLocation,
             navController = navController,
+            addEKyc = addEKyc
         )
     }
 }
-
+    // On Client Click.
 fun NavController.navigateToClientProfileRoute(id: Int) {
     this.navigate(
         ClientProfileRoute(

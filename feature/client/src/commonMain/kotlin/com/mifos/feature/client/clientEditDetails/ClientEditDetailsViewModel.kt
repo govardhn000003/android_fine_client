@@ -58,6 +58,10 @@ internal class ClientEditDetailsViewModel(
                                 dialogState = ClientEditDetailsState.DialogState.ShowUpdateDetailsContent,
                             )
                         }
+                        // Initialization Form.
+                        result.data.client?.let {
+                            initializeForm(it)   //  IMPORTANT
+                        }
                     }
 
                     is DataState.Error -> {}
@@ -153,11 +157,14 @@ internal class ClientEditDetailsViewModel(
                 )
             }
             try {
-                val clientId = repository.updateClient(clientId = route.id, clientPayload = clientPayload)
+                val clientId =
+                    repository.updateClient(clientId = route.id, clientPayload = clientPayload)
                 mutableStateFlow.update {
                     it.copy(
                         id = clientId ?: -1,
-                        dialogState = ClientEditDetailsState.DialogState.ShowStatusDialog(ResultStatus.SUCCESS),
+                        dialogState = ClientEditDetailsState.DialogState.ShowStatusDialog(
+                            ResultStatus.SUCCESS,
+                        ),
                     )
                 }
             } catch (e: Exception) {
@@ -177,13 +184,174 @@ internal class ClientEditDetailsViewModel(
         when (action) {
             ClientEditDetailsAction.NavigateBack -> sendEvent(ClientEditDetailsEvent.NavigateBack)
             ClientEditDetailsAction.OnNext -> sendEvent(ClientEditDetailsEvent.NavigateNext)
+            is ClientEditDetailsAction.FirstNameChanged -> {
+                updateState { it.copy(firstName = action.value) }
+                validate()
+            }
+
+            is ClientEditDetailsAction.MiddleNameChanged -> {
+                updateState { it.copy(middleName = action.value) }
+            }
+
+            is ClientEditDetailsAction.LastNameChanged -> {
+                updateState { it.copy(lastName = action.value) }
+                validate()
+            }
+
+            is ClientEditDetailsAction.MobileChanged -> {
+                updateState { it.copy(mobileNumber = action.value) }
+            }
+
+            is ClientEditDetailsAction.EmailChanged -> {
+                updateState { it.copy(email = action.value) }
+            }
+
+            is ClientEditDetailsAction.ExternalIdChanged -> {
+                updateState { it.copy(externalId = action.value) }
+                validate()
+            }
+
+            ClientEditDetailsAction.Submit -> submit()
+
+            is ClientEditDetailsAction.GenderChanged -> {
+                updateState {
+                    it.copy(
+                        gender = action.name,
+                    )
+                }
+            }
+
+            is ClientEditDetailsAction.OfficeChanged -> {
+
+            }
+
+            ClientEditDetailsAction.ImageChanged -> {
+
+            }
         }
     }
+
+    private fun validate() {
+        val state = stateFlow.value
+
+        val firstNameError = if (state.firstName.isBlank()) "Required" else null
+        val lastNameError = if (state.lastName.isBlank()) "Required" else null
+
+        val isValid = firstNameError == null && lastNameError == null
+
+        mutableStateFlow.update {
+            it.copy(
+                firstNameError = firstNameError,
+                lastNameError = lastNameError,
+                isSubmitEnabled = isValid,
+            )
+        }
+    }
+
+    // Api Call Moved to HERE.
+    private fun submit() {
+        val state = stateFlow.value
+        if (!state.isSubmitEnabled) return
+
+        viewModelScope.launch {
+            mutableStateFlow.update { it.copy(isSubmitting = true) }
+            try {
+                val payload = ClientPayloadEntity(
+                    firstname = state.firstName,
+                    middlename = state.middleName,
+                    lastname = state.lastName,
+                    mobileNo = state.mobileNumber,
+                    emailAddress = state.email,
+                )
+
+                // ✅ repository.updateClient must throw on non-2xx OR return the error body
+                repository.updateClient(route.id, payload)
+
+                mutableStateFlow.update {
+                    it.copy(
+                        dialogState = ClientEditDetailsState.DialogState.ShowStatusDialog(
+                            ResultStatus.SUCCESS,
+                        ),
+                    )
+                }
+                //  ADD THIS LINE (VERY IMPORTANT)
+                sendEvent(ClientEditDetailsEvent.OnUpdateSuccess)
+
+            } catch (e: Exception) {
+                // ✅ Parse the Fineract error message from the exception body
+                val userMessage = extractFineractError(e.message)
+                mutableStateFlow.update {
+                    it.copy(
+                        dialogState = ClientEditDetailsState.DialogState.ShowStatusDialog(
+                            ResultStatus.FAILURE,
+                            userMessage,
+                        ),
+                    )
+                }
+            } finally {
+                mutableStateFlow.update { it.copy(isSubmitting = false) }
+            }
+        }
+    }
+
+    // ✅ Parses "defaultUserMessage" from Fineract error JSON
+    private fun extractFineractError(rawMessage: String?): String {
+        if (rawMessage == null) return "Update failed"
+        return try {
+            // Fineract error body looks like:
+            // {"defaultUserMessage":"Client with mobileNo already exists",...}
+            val regex = """"defaultUserMessage"\s*:\s*"([^"]+)"""".toRegex()
+            regex.find(rawMessage)?.groupValues?.get(1) ?: rawMessage
+        } catch (e: Exception) {
+            rawMessage
+        }
+    }
+    //
+    private inline fun updateState(
+        crossinline reducer: (ClientEditDetailsState) -> ClientEditDetailsState,
+    ) {
+        mutableStateFlow.update { currentState ->
+            reducer(currentState)
+        }
+    }
+
+        // Initialise the Form
+    private fun initializeForm(client: ClientEntity) {
+        updateState {
+            it.copy(
+                firstName = client.firstname ?: "",
+                middleName = client.middlename ?: "",
+                lastName = client.lastname ?: "",
+                mobileNumber = client.mobileNo ?: "",
+                email = client.emailAddress ?: "",
+                //gender = client.g,
+                externalId = client.externalId ?: ""
+            )
+        }
+    }
+
 }
 
 data class ClientEditDetailsState(
     val id: Int = -1,
     val client: ClientEntity? = null,
+    //  FORM STATE
+    val firstName: String = "",
+    val middleName: String = "",
+    val lastName: String = "",
+    val mobileNumber: String = "",
+    val email: String = "",
+    val gender: String = "",
+    val externalId: String = "",
+
+    //  VALIDATION
+    val firstNameError: String? = null,
+    val lastNameError: String? = null,
+
+    //  UI STATE
+    val isSubmitEnabled: Boolean = false,
+    val isSubmitting: Boolean = false,
+
     val staffInOffices: List<StaffEntity> = emptyList(),
     val showOffices: List<OfficeEntity> = emptyList(),
     val clientsTemplate: ClientsTemplateEntity = ClientsTemplateEntity(),
@@ -197,6 +365,7 @@ data class ClientEditDetailsState(
     }
 }
 
+
 sealed interface ClientEditDetailsEvent {
     data object NavigateBack : ClientEditDetailsEvent
     data object NavigateNext : ClientEditDetailsEvent
@@ -204,6 +373,18 @@ sealed interface ClientEditDetailsEvent {
 }
 
 sealed interface ClientEditDetailsAction {
+
+    data class FirstNameChanged(val value: String) : ClientEditDetailsAction
+    data class MiddleNameChanged(val value: String) : ClientEditDetailsAction
+    data class LastNameChanged(val value: String) : ClientEditDetailsAction
+    data class MobileChanged(val value: String) : ClientEditDetailsAction
+    data class EmailChanged(val value: String) : ClientEditDetailsAction
+    data class GenderChanged(val id: Int, val name: String) : ClientEditDetailsAction
+    data class ExternalIdChanged(val value: String) : ClientEditDetailsAction
+    data class OfficeChanged(val value: Int) : ClientEditDetailsAction
+    data object Submit : ClientEditDetailsAction // Important.
+    data object ImageChanged : ClientEditDetailsAction
     data object NavigateBack : ClientEditDetailsAction
     data object OnNext : ClientEditDetailsAction
+
 }

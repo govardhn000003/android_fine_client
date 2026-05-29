@@ -245,7 +245,7 @@ internal fun ReportDetailScreen(
         },
         snackbarHostState = snackbarHostState,
     ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues)) {
+        Box(modifier = Modifier.padding(horizontal = 14.dp)) {
             when (state) {
                 is ReportDetailUiState.Error -> MifosSweetError(message = stringResource(state.message)) {
                     onRetry()

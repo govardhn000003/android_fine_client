@@ -17,6 +17,7 @@ import androidclient.feature.center.generated.resources.feature_center_active_cl
 import androidclient.feature.center.generated.resources.feature_center_active_client_loans
 import androidclient.feature.center.generated.resources.feature_center_active_group_borrowers
 import androidclient.feature.center.generated.resources.feature_center_active_group_loan
+import androidclient.feature.center.generated.resources.feature_center_active_overdue_client_loans
 import androidclient.feature.center.generated.resources.feature_center_active_overdue_group_loans
 import androidclient.feature.center.generated.resources.feature_center_add_savings_account
 import androidclient.feature.center.generated.resources.feature_center_center_details
@@ -285,7 +286,7 @@ private fun CenterDetailsContent(
         )
         MifosCenterDetailsText(
             icon = MifosIcons.Person,
-            field = stringResource(Res.string.feature_center_active_group_loan),
+            field = stringResource(Res.string.feature_center_active_overdue_client_loans),
             value = centerInfo.overdueClientLoans.toString(),
         )
     }

@@ -24,6 +24,7 @@ import kotlinx.serialization.Serializable
     ignoredColumns = [],
     tableName = "SavingAccountDepositType",
 )
+
 @Parcelize
 @Serializable
 data class SavingAccountDepositTypeEntity(

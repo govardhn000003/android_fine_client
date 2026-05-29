@@ -11,7 +11,10 @@ package com.mifos.feature.client.clientUpcomingCharges
 
 import androidclient.feature.client.generated.resources.Res
 import androidclient.feature.client.generated.resources.client_savings_item
+import androidclient.feature.client.generated.resources.client_upcoming_charges
+//import androidclient.feature.client.generated.resources.client_upcoming_charges
 import androidclient.feature.client.generated.resources.client_upcoming_charges_charges_overview
+import androidclient.feature.client.generated.resources.feature_client_account_number
 import androidclient.feature.client.generated.resources.filter
 import androidclient.feature.client.generated.resources.search
 import androidx.compose.foundation.layout.Column
@@ -66,6 +69,7 @@ fun ClientUpcomingChargesScreenRoute(
 
     ClientUpcomingChargesScreen(
         state = state,
+        onNavigateBack = { navController.popBackStack() },
         navController = navController,
         onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
     )
@@ -79,13 +83,16 @@ fun ClientUpcomingChargesScreenRoute(
 @Composable
 fun ClientUpcomingChargesScreen(
     state: ClientUpcomingChargesState,
+    onNavigateBack :() -> Unit,
     navController: NavController,
     onAction: (ClientUpcomingChargesAction) -> Unit,
 ) {
     var itemCount by rememberSaveable { mutableStateOf(0) }
+
     MifosScaffold(
-        title = "Client Upcoming Charges",
-        onBackPressed = {},
+        title = stringResource(Res.string.client_upcoming_charges),/*"Client Upcoming Charges", */
+        onBackPressed = onNavigateBack,
+
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),

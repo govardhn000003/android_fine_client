@@ -12,6 +12,7 @@ package com.mifos.core.data.repository
 import com.mifos.core.common.utils.DataState
 import com.mifos.core.model.objects.account.loan.LoanApproval
 import com.mifos.core.network.GenericResponse
+import com.mifos.room.entities.accounts.loans.LoanWithAssociationsEntity
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -20,4 +21,5 @@ import kotlinx.coroutines.flow.Flow
 interface LoanAccountApprovalRepository {
 
     fun approveLoan(loanId: Int, loanApproval: LoanApproval?): Flow<DataState<GenericResponse>>
+    fun getLoanById(loanId: Int): Flow<DataState<LoanWithAssociationsEntity?>>
 }

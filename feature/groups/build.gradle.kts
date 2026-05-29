@@ -32,6 +32,7 @@ kotlin{
 
             implementation(compose.components.uiToolingPreview)
             implementation(libs.androidx.paging.common)
+            implementation(project(":feature:loan"))
         }
 
         androidMain.dependencies {

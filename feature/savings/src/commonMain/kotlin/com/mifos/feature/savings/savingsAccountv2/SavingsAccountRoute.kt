@@ -12,11 +12,21 @@ package com.mifos.feature.savings.savingsAccountv2
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.mifos.room.entities.accounts.savings.SavingAccountDepositTypeEntity
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class SavingsAccountRoute(
     val clientId: Int = -1,
+)
+
+@Serializable
+data class SavingsSummaryRoute(
+    val savingsAccountId: Int,
+    val savingsAccountTypeId: Int? = null,  // only this needed from entity
+    val savingsAccountTypeCode: String? = null,
+    val savingsAccountTypeValue: String? = null,
+    //val savingsAccountType: SavingAccountDepositTypeEntity,
 )
 
 fun NavGraphBuilder.savingsAccountDestination(
@@ -32,7 +42,6 @@ fun NavGraphBuilder.savingsAccountDestination(
         )
     }
 }
-
 fun NavController.navigateToSavingsAccountRoute(clientId: Int) {
     this.navigate(
         SavingsAccountRoute(clientId = clientId),

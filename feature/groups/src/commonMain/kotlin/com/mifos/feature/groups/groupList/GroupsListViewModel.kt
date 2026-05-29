@@ -17,6 +17,7 @@ import androidx.paging.cachedIn
 import com.mifos.core.data.repository.GroupsListRepository
 import com.mifos.core.domain.useCases.GroupsListPagingDataSource
 
+/*
 const val PAGE_SIZE = 10
 
 class GroupsListViewModel(
@@ -34,4 +35,36 @@ class GroupsListViewModel(
             GroupsListPagingDataSource(repository, PAGE_SIZE)
         },
     ).flow.cachedIn(viewModelScope)
+}
+*/
+const val PAGE_SIZE = 10
+
+class GroupsListViewModel(
+    repository: GroupsListRepository,
+) : ViewModel() {
+
+    //  Keep a reference to the current PagingSource so we can invalidate it
+    private var currentPagingSource: GroupsListPagingDataSource? = null
+
+    val data = Pager(
+        config = PagingConfig(
+            pageSize = PAGE_SIZE,
+            initialLoadSize = PAGE_SIZE,
+            enablePlaceholders = false,
+            prefetchDistance = 1, //  If we changed from 1 to 0, Crash will happen, It always greater than '0'.
+        ),
+        pagingSourceFactory = {
+            //  Store reference each time a new PagingSource is created
+            GroupsListPagingDataSource(repository, PAGE_SIZE).also {
+                currentPagingSource = it
+            }
+            //GroupsListPagingDataSource(repository, PAGE_SIZE)
+        },
+    ).flow.cachedIn(viewModelScope)
+
+        //  Call this to force a full refresh from the server
+    fun refresh() {
+        currentPagingSource?.invalidate()
+    }
+
 }

@@ -19,6 +19,7 @@ import kotlinx.serialization.json.Json
 // TODO: Convert while doing these screens
 sealed class SavingsScreens(val route: String) {
 
+    // DELETE this — replaced by "SavingsSummaryRoute" typed navigation
     data object SavingsAccountSummary :
         SavingsScreens(route = "savings_account_summary_screen/{arg}") {
         fun argument(savingsAccountId: Int, savingsAccountType: SavingAccountDepositTypeEntity): String {

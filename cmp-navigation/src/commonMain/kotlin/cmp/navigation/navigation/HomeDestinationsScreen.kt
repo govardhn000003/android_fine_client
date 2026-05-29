@@ -24,6 +24,7 @@ import org.mifos.navigation.generated.resources.Res
 import org.mifos.navigation.generated.resources.about
 import org.mifos.navigation.generated.resources.checker_inbox_tasks
 import org.mifos.navigation.generated.resources.collection_sheet
+import org.mifos.navigation.generated.resources.logout
 import org.mifos.navigation.generated.resources.offline_sync
 import org.mifos.navigation.generated.resources.path_tracker
 import org.mifos.navigation.generated.resources.run_reports
@@ -32,18 +33,18 @@ import org.mifos.navigation.generated.resources.settings
 sealed class HomeDestinationsScreen(
     val title: StringResource,
     val route: String,
-    val icon: ImageVector? = null,
+    val icon: ImageVector? = null
 ) {
     data object CheckerInboxAndTasksScreen : HomeDestinationsScreen(
         title = Res.string.checker_inbox_tasks,
         route = CheckerInboxTaskScreenRoute.toObjectNavigationRoute(),
-        icon = MifosIcons.Checkbox,
+        icon = MifosIcons.Checkbox
     )
 
     data object CollectionSheetScreen : HomeDestinationsScreen(
         title = Res.string.collection_sheet,
         route = IndividualCollectionSheetScreenRoute.toObjectNavigationRoute(),
-        icon = MifosIcons.Assignment,
+        icon = MifosIcons.Assignment
     )
 
     data object RunReportsScreen : HomeDestinationsScreen(
@@ -74,5 +75,10 @@ sealed class HomeDestinationsScreen(
         title = Res.string.offline_sync,
         route = OfflineDashboardScreenRoute.toObjectNavigationRoute(),
         icon = MifosIcons.OfflineSync,
+    )
+    data object Logout : HomeDestinationsScreen(
+        title = Res.string.logout,
+        route = Res.string.logout.toString(),
+        icon = MifosIcons.Logout,
     )
 }

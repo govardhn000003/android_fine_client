@@ -269,7 +269,7 @@ internal class NewLoanAccountViewModel(
                 loanOfficerId = if (state.loanOfficerIndex == -1) null else state.loanTemplate?.loanOfficerOptions[state.loanOfficerIndex]?.id,
                 principal = state.principalAmount.toDouble(),
                 clientId = state.clientId,
-                allowPartialPeriodInterestCalcualtion = state.isCheckedInterestPartialPeriod,
+                //allowPartialPeriodInterestCalcualtion = state.isCheckedInterestPartialPeriod,
                 amortizationType = state.loanTemplate?.amortizationTypeOptions[state.nominalAmortizationIndex]?.id,
                 dateFormat = DateHelper.SHORT_MONTH,
                 interestCalculationPeriodType = state.loanTemplate?.interestCalculationPeriodTypeOptions[state.interestCalculationPeriodIndex]?.id,
@@ -910,7 +910,7 @@ internal class NewLoanAccountViewModel(
                                 ),
                             Res.string.principle_paid_off to CurrencyFormatter.format(
                                 balance = dataState.data.summary.principalPaid ?: 0.0,
-                                currencyCode = dataState.data.currency.code ?: "N/A",
+                                currencyCode = "USD",//dataState.data.currency.code ?: "N/A",
                                 maximumFractionDigits = dataState.data.currency.decimalPlaces ?: 0,
                             ),
                             Res.string.installment_paid to (

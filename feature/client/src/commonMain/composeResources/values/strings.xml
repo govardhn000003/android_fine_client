@@ -638,8 +638,10 @@
     <string name="feature_fixed_deposit_interest_yes">Yes</string>
     <string name="feature_fixed_deposit_interest_no">No</string>
     <string name="feature_fixed_deposit_interest_empty_date">Date Not Found</string>
-    <string name="feature_fixed_account_created_successfully">Share account created successfully</string>
-
+    <string name="feature_fixed_account_created_successfully">Fixed deposit account created successfully</string>
+    <string name="select_documents_title">Select Documents</string>
+    <string name="add_e_kyc">Add EKyc</string>
+    <string name="client_upcoming_charges">Client Upcoming Charges</string>
 
 
 </resources>

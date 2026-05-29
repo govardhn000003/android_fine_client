@@ -25,10 +25,11 @@ data class ServerConfig(
     val port: Int,
     val tenant: String,
 ) : Parcelable {
+
     companion object {
         val DEFAULT = ServerConfig(
             protocol = "http",
-            endPoint = "192.168.10.88",
+            endPoint = "192.168.10.70", //10.57 // Vivo 43.233 // 10.59 // 1.9 // 10.70
             apiPath = "/fineract-provider/api/v1/",
             port = 8443,
             tenant = "default",
@@ -36,7 +37,7 @@ data class ServerConfig(
 
         val LOCALHOST = ServerConfig(
             protocol = "http",
-            endPoint = "localhost",
+            endPoint = "localhost", //192.168.10.77
             apiPath = "/fineract-provider/api/v1/",
             port = 8080,
             tenant = "default",
@@ -47,6 +48,10 @@ data class ServerConfig(
         require(port in 1..65535) { "Port must be between 1 and 65535" }
     }
 
+}
+
+fun ServerConfig.getNonV1ApiBaseUrl(): String {
+    return getInstanceUrl().removeSuffix("/v1/")
 }
 
 

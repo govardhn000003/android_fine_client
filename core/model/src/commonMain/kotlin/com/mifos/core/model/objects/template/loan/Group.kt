@@ -25,7 +25,7 @@ data class Group(
 
     var name: String? = null,
 
-    var externalId: Int? = null,
+    var externalId: String? = null,
 
     var status: Status? = null,
 

@@ -20,6 +20,8 @@ data class LoanAccountSummaryScreenRoute(
     val loanAccountNumber: Int,
 )
 
+// It only passes a primitive Int (loanAccountNumber), so it works perfectly with Compose Navigation typed routes.
+
 fun NavController.navigateToLoanAccountSummaryScreen(loanAccountNumber: Int) {
     navigate(LoanAccountSummaryScreenRoute(loanAccountNumber))
 }
@@ -31,7 +33,7 @@ fun NavGraphBuilder.loanAccountSummary(
     onRepaymentScheduleClicked: (loanId: Int) -> Unit,
     onDocumentsClicked: (Int) -> Unit,
     onChargesClicked: (Int) -> Unit,
-    approveLoan: (loadId: Int, loanWithAssociations: LoanWithAssociationsEntity) -> Unit,
+    approveLoan: (Int) -> Unit,/*(loadId: Int, loanWithAssociations: LoanWithAssociationsEntity) -> Unit,*/
     disburseLoan: (Int) -> Unit,
     onRepaymentClick: (LoanWithAssociationsEntity) -> Unit,
     navController: NavController,

@@ -10,6 +10,7 @@
 package com.mifos.core.data.repositoryImp
 
 import com.mifos.core.common.utils.DataState
+import com.mifos.core.common.utils.EKycUploadResponse
 import com.mifos.core.common.utils.asDataStateFlow
 import com.mifos.core.data.repository.DocumentCreateUpdateRepository
 import com.mifos.core.network.GenericResponse
@@ -35,19 +36,81 @@ class DocumentCreateUpdateRepositoryImp(
         )
     }.asDataStateFlow()
 
+
+/*
+    override suspend fun updateDocument(
+        entityType: String,
+        entityId: Int,
+        documentId: Int,
+        fileBytes: ByteArray,
+        fileName: String,
+        mimeType: String,
+        name: String,
+        description: String,
+    ): Flow<DataState<GenericResponse>> = flow {
+
+        emit(
+            dataManagerDocument.updateDocument(
+                entityType = entityType,
+                entityId = entityId,
+                documentId = documentId,
+                fileBytes = fileBytes,
+                fileName = fileName,
+                mimeType = mimeType,
+                name = name,
+                description = description,
+            )
+        )
+
+    }.asDataStateFlow()
+*/
+
     override suspend fun updateDocument(
         entityType: String,
         entityId: Int,
         documentId: Int,
         file: MultiPartFormDataContent,
     ): Flow<DataState<GenericResponse>> = flow {
+
         emit(
             dataManagerDocument.updateDocument(
                 entityType,
                 entityId,
                 documentId,
                 file,
-            ),
+            )
         )
+
     }.asDataStateFlow()
+
+    /*override suspend fun createMultipleDocuments(
+        entityType: String,
+        entityId: Int,
+        files: MultiPartFormDataContent,
+    ): Flow<DataState<GenericResponse>> = flow {
+        emit(
+            dataManagerDocument.createMultipleDocuments(entityType,entityId, files),
+        )
+    }.asDataStateFlow()*/
+    // createMultipleDocuments
+
+/*    override suspend fun createMultipleDocuments(
+        entityType: String,
+        entityId: Int,
+        files: MultiPartFormDataContent,
+    ): Flow<DataState<Flow<DataState<EKycUploadResponse>>>> = flow {  //  GenericResponse → EKycUploadResponse
+        emit(
+            dataManagerDocument.createMultipleDocuments(entityType, entityId, files),
+        )
+    }.asDataStateFlow()*/
+
+    override suspend fun createMultipleDocuments(
+        entityType: String,
+        entityId: Int,
+        files: MultiPartFormDataContent,
+    ): Flow<DataState<EKycUploadResponse>> {  //  Clean return type
+        //  Return directly — no flow { } wrapping needed
+        // because dataManagerDocument already returns Flow<DataState<EKycUploadResponse>>
+        return dataManagerDocument.createMultipleDocuments(entityType, entityId, files)
+    }
 }

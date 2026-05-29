@@ -14,6 +14,7 @@ import com.mifos.core.common.utils.asDataStateFlow
 import com.mifos.core.data.repository.GroupDetailsRepository
 import com.mifos.core.network.datamanager.DataManagerGroups
 import com.mifos.room.entities.accounts.GroupAccounts
+import com.mifos.room.entities.client.ClientEntity
 import com.mifos.room.entities.group.GroupEntity
 import com.mifos.room.entities.group.GroupWithAssociations
 import kotlinx.coroutines.flow.Flow
@@ -38,5 +39,21 @@ class GroupDetailsRepositoryImp(
     override fun getGroupWithAssociations(groupId: Int): Flow<DataState<GroupWithAssociations>> {
         return dataManagerGroups.getGroupWithAssociations(groupId)
             .asDataStateFlow()
+    }
+
+    override suspend fun searchClients(query: String): List<ClientEntity> {
+        return try {
+            dataManagerGroups.searchClients(query,0,50)
+        } catch (e: Exception) {
+            emptyList() // prevent crash in UI
+        }
+    }
+
+    override suspend fun addClientToGroup(groupId: Int, clientId: Int) {
+        try {
+            dataManagerGroups.addClientToGroup(groupId, clientId)
+        } catch (e: Exception) {
+            throw e // or handle/log if needed
+        }
     }
 }

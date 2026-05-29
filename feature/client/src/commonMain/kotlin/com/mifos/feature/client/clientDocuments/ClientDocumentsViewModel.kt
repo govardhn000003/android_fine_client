@@ -203,7 +203,7 @@ class ClientDocumentsViewModel(
                                 loadingDialogState()
                             }
                             is DataState.Success -> {
-                                documentSelectAndUploadRepository.updateEntityDocument(platformFile = dataState.data)
+                                documentSelectAndUploadRepository.updateEntityDocument(platformFile = dataState.data, clientId = 0)
                                 nullDialogState()
                                 if (dataState.data.extension == "pdf") {
                                     sendAction(ClientDocumentsActions.OpenExternalPdfViewer(dataState.data))
@@ -213,7 +213,7 @@ class ClientDocumentsViewModel(
                                     // ( do this after uncommenting these line)
 //                                documentSelectAndUploadRepository.updateStep(step = EntityDocumentState.Step.UPDATE_PREVIEW)
 //                                documentSelectAndUploadRepository.changeSubmitMode(EntityDocumentState.SubmitMode.UPDATE)
-                                    sendEvent(ClientDocumentsEvents.OnViewDocument)
+                                    sendEvent(ClientDocumentsEvents.OnViewDocument(documentId))
                                 }
                             }
                         }
@@ -290,7 +290,8 @@ class ClientDocumentsViewModel(
 }
 
 data class ClientDocumentsScreenState(
-    val clientId: Int = -1,
+    var clientId: Int = -1,
+    var documentId: Int = -1,
     val pullDownRefresh: Boolean = false,
     val clientDocuments: List<Document> = emptyList(),
     val searchText: String = "",
@@ -307,7 +308,8 @@ data class ClientDocumentsScreenState(
 
 sealed interface ClientDocumentsEvents {
     object OnNavigateBack : ClientDocumentsEvents
-    object OnViewDocument : ClientDocumentsEvents
+    data class OnViewDocument(val documentId: Int) : ClientDocumentsEvents
+    //object OnViewDocument : ClientDocumentsEvents
     object OnAddDocument : ClientDocumentsEvents
 }
 

@@ -92,6 +92,13 @@ class SearchViewModel(
     private suspend fun getSearchResult() {
         searchJob?.cancel()
 
+        //  HANDLE EMPTY CASE
+        val query = state.value.searchText.trim()
+        if (query.isEmpty()) {
+            searchResultState.update { SearchResultState.Empty(true) }
+            return
+        }
+
         if (state.value.searchText.isNotEmpty()) {
             searchJob = searchRepository.searchResources(
                 query = state.value.searchText,

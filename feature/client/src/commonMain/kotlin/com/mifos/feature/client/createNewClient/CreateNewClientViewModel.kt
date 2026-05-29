@@ -171,7 +171,7 @@ class CreateNewClientViewModel(
         viewModelScope.launch {
             try {
                 val compressedImage = compressImage(selectedImage.value!!, id.toString())
-                val requestFile = multipartRequestBody(compressedImage)
+                val requestFile = multipartRequestBody(isMultiFile = false,compressedImage)
 
                 repository.uploadClientImage(id, requestFile)
 

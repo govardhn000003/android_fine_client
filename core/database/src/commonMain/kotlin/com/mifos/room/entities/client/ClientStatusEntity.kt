@@ -40,5 +40,14 @@ data class ClientStatusEntity(
         fun isActive(value: String): Boolean {
             return value == STATUS_ACTIVE
         }
+
+        // ✅ ADD THESE — KYC status constants from API response:
+        const val KYC_PENDING = "PENDING"
+        const val KYC_VERIFIED = "VERIFIED"
+        const val KYC_REJECTED = "REJECTED"
+
+        fun isKycComplete(kycStatus: String?): Boolean {
+            return kycStatus == KYC_VERIFIED
+        }
     }
 }

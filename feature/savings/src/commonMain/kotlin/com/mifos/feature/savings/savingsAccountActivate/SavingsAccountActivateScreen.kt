@@ -228,12 +228,12 @@ private fun SavingsAccountActivateContent(
         Button(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 36.dp)
                 .heightIn(46.dp),
             onClick = {
                 val hashMap = HashMap<String, String>()
                 hashMap["dateFormat"] = "dd MMMM yyyy"
-                hashMap["activatedOnDate"] = approvalDate.toString()
+                hashMap["activatedOnDate"] = DateHelper.getDateFormatWithSpaceFromLong1(approvalDate)
                 hashMap["locale"] = "en"
 
                 activateSavings.invoke(hashMap)

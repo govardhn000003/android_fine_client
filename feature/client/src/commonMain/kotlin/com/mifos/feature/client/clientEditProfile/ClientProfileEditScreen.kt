@@ -80,7 +80,17 @@ internal fun ClientProfileEditScreen(
         when (event) {
             ClientProfileEditEvent.NavigateBack -> onNavigateBack()
             ClientProfileEditEvent.OnSaveSuccess -> {
-                onNavigateBack()
+                //onNavigateBack()
+                // Add the flag.
+                navController.previousBackStackEntry
+                    ?.savedStateHandle
+                    ?.set("updated_image", state.profileImage)
+
+                onNavigateBack.invoke()
+                /*navController.previousBackStackEntry
+                    ?.savedStateHandle
+                    ?.set("image_updated", true)  //  ADD this line before navigating back
+                onNavigateBack()*/
             }
         }
     }

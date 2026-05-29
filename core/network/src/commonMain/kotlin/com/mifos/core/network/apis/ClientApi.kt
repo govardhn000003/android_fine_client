@@ -9,13 +9,17 @@
  */
 package com.mifos.core.network.apis
 
+import com.mifos.core.network.datamanager.DataManagerGroups.AddClientToGroupRequest
+import com.mifos.core.network.datamanager.DataManagerGroups.UpdateGroupRequest
 import com.mifos.core.network.model.GetClientsClientIdAccountsResponse
 import com.mifos.core.network.model.GetClientsResponse
+import com.mifos.core.network.model.GroupClientsResponse
 import com.mifos.core.network.model.PostClientsClientIdRequest
 import com.mifos.core.network.model.PostClientsClientIdResponse
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.POST
+import de.jensklingenberg.ktorfit.http.PUT
 import de.jensklingenberg.ktorfit.http.Path
 import de.jensklingenberg.ktorfit.http.Query
 
@@ -58,6 +62,7 @@ interface ClientApi {
      * @param orphansOnly orphansOnly (optional)
      * @return [GetClientsResponse]
      */
+
     @GET("clients")
     suspend fun retrieveAll21(
         @Query("officeId") officeId: Long? = null,
@@ -74,6 +79,34 @@ interface ClientApi {
         @Query("orphansOnly") orphansOnly: Boolean? = null,
     ): GetClientsResponse
 
+    // Load Group Clients.
+    @GET("groups/{groupId}")
+    suspend fun retrieveGroupWithClients(
+        @Path("groupId") groupId: Int,
+        @Query("associations") associations: String = "clientMembers",
+    ): GroupClientsResponse
+
+    // Add client to Group.
+    @POST("groups/{groupId}")
+    suspend fun addClientToGroup(
+        @Path("groupId") groupId: Int,
+        @Query("command") command: String = "associateClients", //  REQUIRED
+        @Body body: AddClientToGroupRequest,
+    )
+
+    @PUT("groups/{groupId}")
+    suspend fun updateGroup(
+        @Path("groupId") groupId: Int,
+        @Body body: UpdateGroupRequest
+    )
+
+    /*@POST("groups/{groupId}")
+    suspend fun updateGroup(
+        @Path("groupId") groupId: Int,
+        @Query("command") command: String = "update",
+        @Body body: UpdateGroupRequest
+    )*/
+
     /**
      * Retrieve client accounts overview
      * An example of how a loan portfolio summary can be provided. This is requested in a specific use case of the community application. It is quite reasonable to add resources like this to simplify User Interface development.  Example Requests:   clients/1/accounts  clients/1/accounts?fields&#x3D;loanAccounts,savingsAccounts
@@ -84,6 +117,7 @@ interface ClientApi {
      * @param clientId clientId
      * @return [GetClientsClientIdAccountsResponse]
      */
-    @GET("clients/{clientId}/accounts")
+    @GET("clients/{clientId}/accounts")  // Getting Client related All Accounts like "Savings, Loan, Share Accounts."
     suspend fun retrieveAssociatedAccounts(@Path("clientId") clientId: Long): GetClientsClientIdAccountsResponse
+
 }

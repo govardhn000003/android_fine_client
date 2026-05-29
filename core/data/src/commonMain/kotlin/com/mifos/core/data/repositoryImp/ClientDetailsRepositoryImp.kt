@@ -39,6 +39,7 @@ class ClientDetailsRepositoryImp(
         dataManagerClient.deleteClientImage(clientId)
     }
 
+    // Gets all kinds of Client Accounts(Savings, Loan, Share Accounts.)
     override suspend fun getClientAccounts(clientId: Int): ClientAccounts {
         return dataManagerClient.getClientAccounts(clientId)
     }
@@ -211,4 +212,23 @@ class ClientDetailsRepositoryImp(
             DataState.Error(e)
         }
     }
+
+    // E-Kyc Status, Getting.
+/*
+    override suspend fun getClientKycStatus(clientId: Int): String? {
+        return try {
+            // Call your API — fetch from m_document table
+            // endpoint: GET /clients/{clientId}/documents
+            val documents = dataManagerClient.getD(clientId)
+
+            //  Check if any document has kyc_status = "VERIFIED"
+            val isVerified = documents.any { doc ->
+                doc.kycStatus?.uppercase() == "VERIFIED"
+            }
+            if (isVerified) "VERIFIED" else "PENDING"
+        } catch (e: Exception) {
+            null
+        }
+    }
+*/
 }

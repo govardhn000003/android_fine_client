@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -31,7 +33,7 @@ import com.mifos.core.ui.components.MifosPagingAppendProgress
 import com.mifos.core.ui.components.MifosProgressIndicator
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 actual fun CenterListContent(
     state: CenterListUiState,
@@ -43,73 +45,83 @@ actual fun CenterListContent(
 ) {
     if (state is CenterListUiState.CenterList) {
         val centerPagingList = state.centers.collectAsLazyPagingItems()
-        when (centerPagingList.loadState.refresh) {
-            is LoadState.Error -> {
-                MifosSweetError(message = stringResource(Res.string.feature_center_error_loading_centers)) {
-                    onRefresh()
-                }
-            }
+        // 👇 driven by loadState, auto hides when refresh completes
+        val isRefreshing = centerPagingList.loadState.refresh is LoadState.Loading
 
-            is LoadState.Loading -> MifosProgressIndicator()
-
-            is LoadState.NotLoading -> Unit
-        }
-
-        LazyColumn(
-            modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                centerPagingList.refresh() // 👈 triggers Paging3 refresh
+                onRefresh()                // 👈 also notifies parent/ViewModel
+            },
         ) {
-            items(
-                count = centerPagingList.itemCount,
-                key = {
-                    centerPagingList[it]?.id ?: it
-                },
-            ) { index ->
-                val center = centerPagingList[index]!!
-
-                CenterCard(
-                    center = center,
-                    selected = selectedItems.contains(center),
-                    isInSelectionMode = selectedItems.size() > 0,
-                    onSelect = {
-                        if (selectedItems.contains(it)) {
-                            selectedItems.remove(it)
-                        } else {
-                            selectedItems.add(it)
-                        }
-                    },
-                    onClick = {
-                        onCenterSelect(it.id ?: 0)
-                    },
-                )
-            }
-
-            when (centerPagingList.loadState.append) {
-                is LoadState.Error -> {}
-
-                is LoadState.Loading -> {
-                    item {
-                        MifosPagingAppendProgress()
+            when (centerPagingList.loadState.refresh) {
+                is LoadState.Error -> {
+                    MifosSweetError(message = stringResource(Res.string.feature_center_error_loading_centers)) {
+                        onRefresh()
                     }
                 }
-
+                //  skip loading indicator during pull-to-refresh to avoid double spinner
+                is LoadState.Loading -> if (!isRefreshing) MifosProgressIndicator()
                 is LoadState.NotLoading -> Unit
             }
-            when (centerPagingList.loadState.append.endOfPaginationReached) {
-                true -> {
-                    item {
-                        Text(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(6.dp),
-                            text = stringResource(Res.string.feature_center_no_more_centers),
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+
+            LazyColumn(
+                modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(
+                    count = centerPagingList.itemCount,
+                    key = {
+                        centerPagingList[it]?.id ?: it
+                    },
+                ) { index ->
+                    val center = centerPagingList[index]!!
+
+                    CenterCard(
+                        center = center,
+                        selected = selectedItems.contains(center),
+                        isInSelectionMode = selectedItems.size() > 0,
+                        onSelect = {
+                            if (selectedItems.contains(it)) {
+                                selectedItems.remove(it)
+                            } else {
+                                selectedItems.add(it)
+                            }
+                        },
+                        onClick = {
+                            onCenterSelect(it.id ?: 0)
+                        },
+                    )
                 }
 
-                false -> Unit
+                when (centerPagingList.loadState.append) {
+                    is LoadState.Error -> {}
+
+                    is LoadState.Loading -> {
+                        item {
+                            MifosPagingAppendProgress()
+                        }
+                    }
+
+                    is LoadState.NotLoading -> Unit
+                }
+                when (centerPagingList.loadState.append.endOfPaginationReached) {
+                    true -> {
+                        item {
+                            Text(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(6.dp),
+                                text = stringResource(Res.string.feature_center_no_more_centers),
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+
+                    false -> Unit
+                }
             }
         }
     }

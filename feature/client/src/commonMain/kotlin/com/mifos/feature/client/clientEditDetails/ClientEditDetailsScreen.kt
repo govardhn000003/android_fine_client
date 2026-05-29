@@ -55,13 +55,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,6 +94,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.mifos.core.common.utils.DateHelper
@@ -146,6 +152,10 @@ internal fun ClientEditDetailsScreen(
             ClientEditDetailsEvent.NavigateBack -> navigateBack()
             ClientEditDetailsEvent.NavigateNext -> onNavigateNext(state.id)
             ClientEditDetailsEvent.OnUpdateSuccess -> {
+                navController.previousBackStackEntry
+                    ?.savedStateHandle
+                    ?.set("client_updated", true)
+
                 navigateBack()
             }
         }
@@ -158,7 +168,6 @@ internal fun ClientEditDetailsScreen(
         officeList = state.showOffices,
         staffInOffices = state.staffInOffices,
         loadStaffInOffice = { viewModel.loadStaffInOffices(officeId = it) },
-        updateClient = { viewModel.updateClient(clientPayload = it) },
         onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
     )
 }
@@ -172,44 +181,57 @@ private fun ClientEditDetailsScaffold(
     officeList: List<OfficeEntity>,
     staffInOffices: List<StaffEntity>,
     loadStaffInOffice: (officeId: Int) -> Unit,
-    updateClient: (clientPayload: ClientPayloadEntity) -> Unit,
     modifier: Modifier = Modifier,
     onAction: (ClientEditDetailsAction) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-
     MifosScaffold(
         title = stringResource(Res.string.update_details),
         onBackPressed = { navigateBack.invoke() },
         modifier = modifier,
     ) { paddingValues ->
+        // ✅ KEY FIX: Use Column with weight — same pattern as AddAddressScaffold
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(top = paddingValues.calculateTopPadding())
+                .imePadding(),
+            verticalArrangement = Arrangement.Top,
         ) {
             MifosBreadcrumbNavBar(navController)
+
             when (state.dialogState) {
                 is ClientEditDetailsState.DialogState.Loading -> {
                     MifosProgressIndicator()
                 }
+
                 is ClientEditDetailsState.DialogState.ShowUpdateDetailsContent -> {
-                    UpdateClientDetailsContent(
-                        state = state,
-                        scope = scope,
-                        officeList = officeList,
-                        staffInOffices = staffInOffices,
-                        clientTemplate = state.clientsTemplate,
-                        loadStaffInOffice = loadStaffInOffice,
-                        updateClient = updateClient,
-                        navigateBack = navigateBack,
+                    // ✅ weight(1f) makes the content scrollable and leaves room for bottom bar
+                    Box(modifier = Modifier.weight(1f)) {
+                        UpdateClientDetailsContent(
+                            state = state,
+                            officeList = officeList,
+                            staffInOffices = staffInOffices,
+                            clientTemplate = state.clientsTemplate,
+                            loadStaffInOffice = loadStaffInOffice,
+                            navigateBack = navigateBack,
+                            onAction = onAction,
+                        )
+                    }
+                    // ✅ Bottom bar is now OUTSIDE the scrollable content, always visible
+                    UpdateClientDetailsBottomBar(
+                        onCancelClick = { navigateBack.invoke() },
+                        onSubmitClick = { onAction(ClientEditDetailsAction.Submit) },
+                        enabled = state.isSubmitEnabled,
+                        isLoading = state.isSubmitting,
                     )
                 }
+
                 is ClientEditDetailsState.DialogState.Error -> {
                     MifosSweetError(
                         message = state.dialogState.message,
                     )
                 }
+
                 is ClientEditDetailsState.DialogState.ShowStatusDialog -> {
                     MifosStatusDialog(
                         status = state.dialogState.status,
@@ -233,12 +255,11 @@ private fun ClientEditDetailsScaffold(
 @Composable
 private fun UpdateClientDetailsContent(
     state: ClientEditDetailsState,
-    scope: CoroutineScope,
     officeList: List<OfficeEntity>,
     staffInOffices: List<StaffEntity>,
     clientTemplate: ClientsTemplateEntity,
     loadStaffInOffice: (Int) -> Unit,
-    updateClient: (ClientPayloadEntity) -> Unit,
+    onAction: (ClientEditDetailsAction) -> Unit,
     navigateBack: () -> Unit,
 ) {
     var firstName by rememberSaveable { mutableStateOf("") }
@@ -268,25 +289,17 @@ private fun UpdateClientDetailsContent(
 
     var isActive by rememberSaveable { mutableStateOf(false) }
     var dateOfBirth by rememberSaveable {
-        mutableLongStateOf(
-            Clock.System.now().toEpochMilliseconds(),
-        )
+        mutableLongStateOf(Clock.System.now().toEpochMilliseconds())
     }
     var submissionDate by rememberSaveable {
-        mutableLongStateOf(
-            Clock.System.now().toEpochMilliseconds(),
-        )
+        mutableLongStateOf(Clock.System.now().toEpochMilliseconds())
     }
     var activationDate by rememberSaveable {
-        mutableLongStateOf(
-            Clock.System.now().toEpochMilliseconds(),
-        )
+        mutableLongStateOf(Clock.System.now().toEpochMilliseconds())
     }
     var showDateOfBirthDatepicker by rememberSaveable { mutableStateOf(false) }
     var showDateOfSubmissionDatepicker by rememberSaveable { mutableStateOf(false) }
     var showDateOfActivationDatepicker by rememberSaveable { mutableStateOf(false) }
-
-    val scrollState = rememberScrollState()
 
     val dateOfBirthDatePickerState = rememberDatePickerState(
         initialSelectedDateMillis = dateOfBirth,
@@ -345,12 +358,10 @@ private fun UpdateClientDetailsContent(
                 it.selectedDateMillis = dateOfBirth
                 it.displayedMonthMillis = dateOfBirth
             }
-
             submissionDatePickerState.let {
                 it.selectedDateMillis = submissionDate
                 it.displayedMonthMillis = submissionDate
             }
-
             activateDatePickerState.let {
                 it.selectedDateMillis = activationDate
                 it.displayedMonthMillis = activationDate
@@ -368,17 +379,23 @@ private fun UpdateClientDetailsContent(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (showDateOfActivationDatepicker) {
-                            activateDatePickerState.selectedDateMillis?.let {
-                                activationDate = it
+                        when {
+                            showDateOfBirthDatepicker -> {
+                                dateOfBirthDatePickerState.selectedDateMillis?.let {
+                                    dateOfBirth = it
+                                }
                             }
-                        } else if (showDateOfSubmissionDatepicker) {
-                            submissionDatePickerState.selectedDateMillis?.let {
-                                submissionDate = it
+
+                            showDateOfSubmissionDatepicker -> {
+                                submissionDatePickerState.selectedDateMillis?.let {
+                                    submissionDate = it
+                                }
                             }
-                        } else {
-                            dateOfBirthDatePickerState.selectedDateMillis?.let {
-                                dateOfBirth = it
+
+                            showDateOfActivationDatepicker -> {
+                                activateDatePickerState.selectedDateMillis?.let {
+                                    activationDate = it
+                                }
                             }
                         }
                         showDateOfBirthDatepicker = false
@@ -408,56 +425,21 @@ private fun UpdateClientDetailsContent(
     }
 
     val keyboardController = LocalSoftwareKeyboardController.current
-    MifosScaffold(
-        bottomBar = {
-            UpdateClientDetailsBottomBar(
-                onCancelClick = { navigateBack.invoke() },
-                onSubmitClick = {
-                    val clientNames = Name(firstName, lastName, middleName)
-                    handleSubmitClick(
-                        scope,
-                        clientNames,
-                        clientTemplate,
-                        updateClient,
-                        isActive,
-                        staffInOffices,
-                        selectedClientId = selectedClientTypeId,
-                        selectedClientClassificationId,
-                        genderId,
-                        selectedStaffId,
-                        activationDate,
-                        dateOfBirth,
-                        submissionDate = submissionDate,
-                        emailAddress,
-                        mobileNumber,
-                        externalId,
-                        selectedLegalFormId,
-                        onFirstNameError = { firstNameError = it },
-                        onMiddleNameError = { middleNameError = it },
-                        onLastNameError = { lastNameError = it },
-                    )
-                },
+
+    // ✅ NO MifosScaffold here — just LazyColumn filling the Box(weight(1f)) from parent
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = DesignToken.padding.largeIncreased,
+                end = DesignToken.padding.largeIncreased,
+                top = DesignToken.padding.largeIncreased,
             )
-        },
-    ) { contentPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    top = DesignToken.padding.largeIncreased,
-                    start = DesignToken.padding.largeIncreased,
-                    end = DesignToken.padding.largeIncreased,
-                    bottom = contentPadding.calculateBottomPadding(),
-                )
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = {
-                            keyboardController?.hide()
-                        },
-                    )
-                }
-                .verticalScroll(state = scrollState),
-        ) {
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { keyboardController?.hide() })
+            },
+    ) {
+        item {
             Text(
                 text = stringResource(Res.string.feature_client_personal_details),
                 fontWeight = FontWeight.SemiBold,
@@ -465,37 +447,44 @@ private fun UpdateClientDetailsContent(
                 letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+
             ClientInputTextFields(
-                firstName = firstName,
-                middleName = middleName,
-                lastName = lastName,
-                mobileNumber = mobileNumber,
-                emailAddress = emailAddress,
-                firstNameError = firstNameError,
-                middleNameError = middleNameError,
-                lastNameError = lastNameError,
-                onFirstNameChange = { firstName = it },
-                onMiddleNameChange = { middleName = it },
-                onLastNameChange = { lastName = it },
-                onMobileNumberChange = { mobileNumber = it },
-                onEmailAddressChange = { emailAddress = it },
+                firstName = state.firstName,
+                middleName = state.middleName,
+                lastName = state.lastName,
+                mobileNumber = state.mobileNumber,
+                emailAddress = state.email,
+                firstNameError = state.firstNameError,
+                middleNameError = null,
+                lastNameError = state.lastNameError,
+                onFirstNameChange = { onAction(ClientEditDetailsAction.FirstNameChanged(it)) },
+                onMiddleNameChange = { onAction(ClientEditDetailsAction.MiddleNameChanged(it)) },
+                onLastNameChange = { onAction(ClientEditDetailsAction.LastNameChanged(it)) },
+                onMobileNumberChange = { onAction(ClientEditDetailsAction.MobileChanged(it)) },
+                onEmailAddressChange = { onAction(ClientEditDetailsAction.EmailChanged(it)) },
             )
 
             Spacer(modifier = Modifier.height(DesignToken.spacing.small))
+
             clientTemplate.genderOptions?.let { list ->
                 MifosTextFieldDropdown(
-                    enabled = list.isNotEmpty(),
+                    enabled = false, // list.isNotEmpty()
                     value = gender,
                     onValueChanged = { gender = it },
                     onOptionSelected = { index, value ->
-                        gender = value
-                        genderId = list[index].id
+                        onAction(
+                            ClientEditDetailsAction.GenderChanged(
+                                id = list[index].id,
+                                name = value,
+                            ),
+                        )
                     },
                     label = stringResource(Res.string.feature_client_gender),
                     options = list.sortedBy { it.id }.map { it.name },
                     readOnly = true,
                 )
             }
+
             MifosDatePickerTextField(
                 value = DateHelper.getDateAsStringFromLong(dateOfBirth),
                 label = stringResource(Res.string.feature_client_dob),
@@ -511,6 +500,7 @@ private fun UpdateClientDetailsContent(
                 letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+
             Spacer(modifier = Modifier.height(DesignToken.spacing.small))
 
             MifosOutlinedTextField(
@@ -527,34 +517,19 @@ private fun UpdateClientDetailsContent(
                 config = MifosTextFieldConfig(
                     enabled = false,
                     isError = false,
-                    trailingIcon = if (false) {
-                        {
-                            Icon(
-                                imageVector = MifosIcons.Error,
-                                contentDescription = stringResource(Res.string.feature_client_error),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    } else {
-                        null
-                    },
+                    trailingIcon = null,
                 ),
             )
+
             Spacer(modifier = Modifier.height(DesignToken.spacing.small))
 
             MifosTextFieldDropdown(
                 enabled = false,
                 value = selectedOffice,
                 onValueChanged = { selectedOffice = it },
-                onOptionSelected = { index, value ->
-                    selectedOffice = value
-                    selectedOfficeId = officeList[index].id
-
-                    if (selectedOfficeId != null) {
-                        scope.launch {
-                            loadStaffInOffice.invoke(selectedOfficeId!!)
-                        }
-                    }
+                onOptionSelected = { index, _ ->
+                    val officeId = officeList[index].id
+                    onAction(ClientEditDetailsAction.OfficeChanged(officeId))
                 },
                 label = stringResource(Res.string.feature_client_office_name_mandatory),
                 options = officeList.sortedBy { it.name }.map { it.name.toString() },
@@ -563,7 +538,7 @@ private fun UpdateClientDetailsContent(
 
             MifosOutlinedTextField(
                 value = externalId,
-                onValueChange = { externalId = it },
+                onValueChange = { onAction(ClientEditDetailsAction.ExternalIdChanged(it)) },
                 label = stringResource(Res.string.feature_client_external_id),
                 shape = DesignToken.shapes.medium,
                 textStyle = MifosTypography.bodyLarge,
@@ -574,19 +549,10 @@ private fun UpdateClientDetailsContent(
                 ),
                 config = MifosTextFieldConfig(
                     isError = false,
-                    trailingIcon = if (false) {
-                        {
-                            Icon(
-                                imageVector = MifosIcons.Error,
-                                contentDescription = stringResource(Res.string.feature_client_error),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    } else {
-                        null
-                    },
+                    trailingIcon = null,
                 ),
             )
+
             Spacer(modifier = Modifier.height(DesignToken.spacing.small))
 
             Text(
@@ -596,6 +562,7 @@ private fun UpdateClientDetailsContent(
                 letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+
             Spacer(modifier = Modifier.height(DesignToken.spacing.small))
 
             clientTemplate.clientLegalFormOptions?.let { list ->
@@ -650,6 +617,7 @@ private fun UpdateClientDetailsContent(
             )
 
             Spacer(modifier = Modifier.height(DesignToken.spacing.small))
+
             MifosDatePickerTextField(
                 enabled = false,
                 value = DateHelper.getDateAsStringFromLong(activationDate),
@@ -668,7 +636,8 @@ private fun UpdateClientDetailsContent(
                     selectedStaffId = staffInOffices[index].id
                 },
                 label = stringResource(Res.string.feature_client_staff),
-                options = staffInOffices.sortedBy { it.displayName }.map { it.displayName.toString() },
+                options = staffInOffices.sortedBy { it.displayName }
+                    .map { it.displayName.toString() },
                 readOnly = true,
             )
 
@@ -786,6 +755,7 @@ private fun ClientInputTextFields(
                 },
             ),
         )
+
         Spacer(modifier = Modifier.height(DesignToken.spacing.small))
         MifosOutlinedTextField(
             value = mobileNumber,
@@ -798,20 +768,7 @@ private fun ClientInputTextFields(
                 unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
                 errorBorderColor = MaterialTheme.colorScheme.error,
             ),
-            config = MifosTextFieldConfig(
-                isError = false,
-                trailingIcon = if (false) {
-                    {
-                        Icon(
-                            imageVector = MifosIcons.Error,
-                            contentDescription = stringResource(Res.string.feature_client_error),
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                } else {
-                    null
-                },
-            ),
+            config = MifosTextFieldConfig(isError = false),
         )
 
         Spacer(modifier = Modifier.height(DesignToken.spacing.small))
@@ -826,54 +783,44 @@ private fun ClientInputTextFields(
                 unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
                 errorBorderColor = MaterialTheme.colorScheme.error,
             ),
-            config = MifosTextFieldConfig(
-                isError = false,
-                trailingIcon = if (false) {
-                    {
-                        Icon(
-                            imageVector = MifosIcons.Error,
-                            contentDescription = stringResource(Res.string.feature_client_error),
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                } else {
-                    null
-                },
-            ),
+            config = MifosTextFieldConfig(isError = false),
         )
     }
 }
+
 
 @Composable
 private fun UpdateClientDetailsBottomBar(
     onCancelClick: () -> Unit,
     onSubmitClick: () -> Unit,
+    enabled: Boolean,
+    isLoading: Boolean,
 ) {
     Box(
-        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding()  // ✅ Pushes above system nav bar
+            .imePadding(),            // ✅ Pushes above keyboard
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth().padding(DesignToken.padding.small),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .fillMaxWidth()
+                .padding(DesignToken.padding.small),
+            horizontalArrangement = Arrangement.spacedBy(DesignToken.spacing.small),
         ) {
             OutlinedButton(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.4f)
+                    .weight(1f)
                     .heightIn(DesignToken.sizes.avatarMedium),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = MaterialTheme.colorScheme.onPrimary,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ),
+                onClick = onCancelClick,
                 shape = RoundedCornerShape(DesignToken.sizes.iconMinyMiny),
                 border = BorderStroke(
                     width = Dp.Hairline,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                 ),
-                onClick = { onCancelClick.invoke() },
             ) {
-                Icon(imageVector = MifosIcons.Close, contentDescription = "")
+                Icon(imageVector = MifosIcons.Close, contentDescription = "Cancel")
                 Spacer(modifier = Modifier.width(DesignToken.spacing.small))
                 Text(
                     text = stringResource(Res.string.feature_client_cancel),
@@ -884,33 +831,141 @@ private fun UpdateClientDetailsBottomBar(
                     textAlign = TextAlign.Center,
                 )
             }
-            Spacer(modifier = Modifier.width(DesignToken.spacing.small))
+
             Button(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.4f)
+                    .weight(1f)
                     .heightIn(DesignToken.sizes.avatarMedium),
+                onClick = onSubmitClick,
+                enabled = enabled && !isLoading,
                 shape = RoundedCornerShape(DesignToken.sizes.iconMinyMiny),
-                colors = ButtonDefaults.outlinedButtonColors(
+                colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
-                onClick = { onSubmitClick.invoke() },
             ) {
-                Icon(imageVector = MifosIcons.Check, contentDescription = "")
-                Spacer(modifier = Modifier.width(DesignToken.spacing.small))
-                Text(
-                    text = stringResource(Res.string.feature_client_submit),
-                    fontWeight = FontWeight.Medium,
-                    fontSize = MaterialTheme.typography.labelLarge.fontSize,
-                    letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing,
-                    lineHeight = MaterialTheme.typography.labelLarge.lineHeight,
-                    textAlign = TextAlign.Center,
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Icon(imageVector = MifosIcons.Check, contentDescription = "Submit")
+                    Spacer(modifier = Modifier.width(DesignToken.spacing.small))
+                    Text(
+                        text = stringResource(Res.string.feature_client_submit),
+                        fontWeight = FontWeight.Medium,
+                        fontSize = MaterialTheme.typography.labelLarge.fontSize,
+                        letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing,
+                        lineHeight = MaterialTheme.typography.labelLarge.lineHeight,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }
 }
+
+/*
+@Composable
+private fun UpdateClientDetailsBottomBar(
+    onCancelClick: () -> Unit,
+    onSubmitClick: () -> Unit,
+    enabled: Boolean,        // ✅ NEW
+    isLoading: Boolean       // ✅ NEW
+) {
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(DesignToken.padding.small),
+            horizontalArrangement = Arrangement.spacedBy(DesignToken.spacing.small)
+        ) {
+
+            // 🔹 CANCEL BUTTON
+            OutlinedButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(DesignToken.sizes.avatarMedium),
+
+                onClick = onCancelClick,
+
+                shape = RoundedCornerShape(DesignToken.sizes.iconMinyMiny),
+
+                border = BorderStroke(
+                    width = Dp.Hairline,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                )
+            ) {
+                Icon(
+                    imageVector = MifosIcons.Close,
+                    contentDescription = "Cancel"
+                )
+
+                Spacer(modifier = Modifier.width(DesignToken.spacing.small))
+
+                Text(
+                    text = stringResource(Res.string.feature_client_cancel),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+
+            // 🔹 SUBMIT BUTTON
+            Button(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(DesignToken.sizes.avatarMedium),
+
+                onClick = onSubmitClick,
+
+                enabled = enabled && !isLoading,   // ✅ IMPORTANT
+
+                shape = RoundedCornerShape(DesignToken.sizes.iconMinyMiny),
+
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) {
+
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+
+                    Icon(
+                        imageVector = MifosIcons.Check,
+                        contentDescription = "Submit"
+                    )
+
+                    Spacer(modifier = Modifier.width(DesignToken.spacing.small))
+
+                    Text(
+                        text = stringResource(Res.string.feature_client_submit),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+*/
+
 
 private fun handleSubmitClick(
     scope: CoroutineScope,

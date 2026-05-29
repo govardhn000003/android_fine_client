@@ -68,7 +68,7 @@
     <string name="feature_groups_cancel">Cancel</string>
     <string name="feature_groups_hide">Hide</string>
     <string name="feature_groups_error_network_not_available">Network is not Available</string>
-
+    <string name="manage_members">Manage Members</string>
 
 
 </resources>

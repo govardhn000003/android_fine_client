@@ -16,11 +16,9 @@ import kotlinx.serialization.Serializable
 @Parcelize
 @Serializable
 data class SavingsApproval(
-    var locale: String = "en",
-
-    var dateFormat: String = "dd MMMM yyyy",
-
+    var locale: String,
+    var dateFormat: String,
     var approvedOnDate: String? = null,
+    var note: String? = null
 
-    var note: String? = null,
 ) : Parcelable

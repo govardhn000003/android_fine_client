@@ -10,6 +10,7 @@
 package cmp.navigation.authenticated
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import cmp.navigation.utils.toNavigationRoute
 import cmp.navigation.utils.toObjectNavigationRoute
 import com.mifos.core.designsystem.icon.MifosIcons
 import com.mifos.feature.center.navigation.CenterListRoute
@@ -52,9 +53,15 @@ sealed class AuthenticatedNavBarTabItem : NavigationItem {
         override val contentDescriptionRes: StringResource
             get() = Res.string.cmp_navigation_clients
         override val graphRoute: String
+            get() = ClientListScreenRoute(groupId = null).toNavigationRoute() //  FIX: data class route from "Route Utils."
+
+        override val startDestinationRoute: String
+            get() = ClientListScreenRoute(groupId = null).toNavigationRoute() //  FIX:
+
+        /*override val graphRoute: String
             get() = ClientListScreenRoute.toObjectNavigationRoute()
         override val startDestinationRoute: String
-            get() = ClientListScreenRoute.toObjectNavigationRoute()
+            get() = ClientListScreenRoute.toObjectNavigationRoute()*/
         override val testTag: String
             get() = "Client Tab"
     }

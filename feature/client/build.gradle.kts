@@ -30,6 +30,7 @@ kotlin {
             implementation(projects.feature.loan)
             implementation(projects.feature.document)
             implementation(projects.feature.recurringDeposit)
+            implementation(projects.feature.groups)
 
             implementation(compose.ui)
             implementation(compose.material3)
@@ -47,10 +48,11 @@ kotlin {
             implementation(libs.filekit.dialog.compose)
             implementation(libs.cmp.image.pick.n.crop)
             implementation(libs.crop.krop.ui)
-
+            implementation(libs.junit)
         }
         
         androidMain.dependencies {
+            //implementation(project(":cmp-shared"))
             implementation(libs.maps.compose)
             implementation(libs.accompanist.permission)
             implementation(libs.ktor.client.android)
@@ -69,5 +71,6 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":feature:groups"))
     debugImplementation(compose.uiTooling)
 }

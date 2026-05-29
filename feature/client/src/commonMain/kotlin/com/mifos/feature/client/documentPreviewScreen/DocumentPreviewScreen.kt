@@ -38,10 +38,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.mifos.core.designsystem.component.MifosCard
 import com.mifos.core.designsystem.component.MifosOutlinedButton
 import com.mifos.core.designsystem.component.MifosScaffold
@@ -142,6 +144,7 @@ private fun ViewDocumentScaffold(
                     onClick = {
                         if (state.step == EntityDocumentState.Step.PREVIEW) {
                             onAction(DocumentPreviewScreenAction.SubmitClicked)
+
                         } else {
                             onAction(DocumentPreviewScreenAction.UpdateNew)
                         }
@@ -156,7 +159,7 @@ private fun ViewDocumentScaffold(
                     ),
                     shape = DesignToken.shapes.small,
                     enabled = state.step == EntityDocumentState.Step.PREVIEW ||
-                        state.step == EntityDocumentState.Step.UPDATE_PREVIEW,
+                            state.step == EntityDocumentState.Step.UPDATE_PREVIEW,
                     modifier = Modifier
                         .height(DesignToken.sizes.iconExtraLarge)
                         .weight(1f),
@@ -208,9 +211,11 @@ private fun DocumentsPreviewScreenDialog(
                 onAction(DocumentPreviewScreenAction.RejectDocument)
             }
         }
+
         DocumentPreviewState.DialogState.Loading -> {
             MifosProgressIndicator()
         }
+
         null -> {}
     }
 }
@@ -239,13 +244,7 @@ private fun ViewDocumentsScreenContent(
             ) {
                 when (state.documentType) {
                     is DocumentType.Image -> {
-                        AsyncImage(
-                            model = state.documentBytes,
-                            contentDescription = "Document Image",
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .align(Alignment.Center),
-                        )
+                        ImagePreview(state)
                     }
 
                     DocumentType.Pdf -> {
@@ -257,9 +256,30 @@ private fun ViewDocumentsScreenContent(
                                 .align(Alignment.Center),
                         )
                     }
-                    null -> {}
+                    DocumentType.Binary -> {
+                        ImagePreview(state)
+                    }
+                    else -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("No preview available") }
+                    }
                 }
             }
         }
     }
+}
+
+
+@Composable
+private fun ImagePreview(state: DocumentPreviewState) {
+    val bytes = state.documentBytes ?: return
+
+    AsyncImage(
+        model = bytes,   // ✅ ByteArray directly
+        contentDescription = "Document Image",
+        modifier = Modifier.fillMaxSize(),
+        contentScale = ContentScale.Fit,
+    )
 }

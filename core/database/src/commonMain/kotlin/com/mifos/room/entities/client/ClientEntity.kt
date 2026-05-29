@@ -107,4 +107,8 @@ data class ClientEntity(
     val emailAddress: String? = null,
 
     val legalForm: ClientStatusEntity? = null,
+    val kycStatus: String? = null,           // e.g. "PENDING", "VERIFIED"
+    val savingsProductName: String? = null,  // non-null means savings account exists
 ) : Parcelable
+
+// val gender: String ? = null,

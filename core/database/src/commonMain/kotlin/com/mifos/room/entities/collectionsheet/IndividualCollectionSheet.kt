@@ -22,9 +22,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class IndividualCollectionSheet(
     var dueDate: String? = null,
-
     var clients: ArrayList<ClientCollectionSheet>? = null,
 
-    @IgnoredOnParcel
-    var paymentTypeOptions: ArrayList<PaymentTypeOptions>? = null,
+    var paymentTypeOptions: ArrayList<PaymentTypeOptions>? = null
+
 ) : Parcelable

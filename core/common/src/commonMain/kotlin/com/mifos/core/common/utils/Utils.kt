@@ -10,6 +10,8 @@
 package com.mifos.core.common.utils
 
 import kotlinx.datetime.LocalDate
+import kotlin.random.Random
+import kotlin.time.Clock.System
 
 object Utils {
     fun getStringOfDate(dateObj: List<Int?>): String {
@@ -24,5 +26,14 @@ object Utils {
         } catch (e: Exception) {
             "Invalid Date"
         }
+    }
+
+    fun generateDocumentId(): Int {
+
+        val randomNumber = Random.nextInt(
+            from = 10_000_000,   // minimum 8 digits
+            until = 90_999_999   // maximum 8 digits
+        )
+        return randomNumber
     }
 }

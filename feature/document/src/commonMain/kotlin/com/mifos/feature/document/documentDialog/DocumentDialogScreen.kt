@@ -68,6 +68,7 @@ import com.mifos.core.model.objects.noncoreobjects.Document
 import com.mifos.core.ui.components.MifosProgressIndicator
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.readBytes
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -87,6 +88,9 @@ internal fun DocumentDialogScreen(
     viewModel: DocumentDialogViewModel = koinViewModel(),
     modifier: Modifier = Modifier,
     closeScreen: () -> Unit,
+
+// ADD THIS
+    onDocumentAddSuccess: () -> Unit,
 ) {
     LaunchedEffect(Unit) {
         viewModel.resetDialogUiState()
@@ -113,19 +117,26 @@ internal fun DocumentDialogScreen(
         },
         closeDialog = closeDialog,
         uploadDocument = { documentName, documentDescription ->
+
             fileChosen?.let { file ->
+
                 if (documentAction == Res.string.feature_document_update_document) {
-                    document?.let {
+                    document?.let { existingDocument ->
+
                         viewModel.updateDocument(
                             entityType,
                             entityId,
-                            document.id,
+                            existingDocument.id,
                             documentName,
                             documentDescription,
                             file,
                         )
                     }
-                } else if (documentAction == Res.string.feature_document_upload_document) {
+
+                } else if (
+                    documentAction == Res.string.feature_document_upload_document
+                ) {
+
                     viewModel.createDocument(
                         entityType,
                         entityId,
@@ -140,6 +151,7 @@ internal fun DocumentDialogScreen(
         closeScreen = closeScreen,
     )
 }
+
 
 @Composable
 internal fun DocumentDialogScreen(
@@ -200,6 +212,7 @@ internal fun DocumentDialogScreen(
                 closeDialog.invoke()
             }
         }
+
     }
 }
 
@@ -214,6 +227,19 @@ private fun DocumentDialogContent(
     modifier: Modifier = Modifier,
 ) {
     var dialogTitle = stringResource(Res.string.feature_document_upload_document)
+    var updateTitle =  stringResource(Res.string.feature_document_update_document)
+/*
+    var dialogTitle by rememberSaveable {
+        mutableStateOf(
+            if (documentAction == Res.string.feature_document_update_document) {
+                "Update Document"
+            } else {
+                "Upload Document"
+            }
+        )
+    }
+*/
+
     var name by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(""))
     }
@@ -225,10 +251,17 @@ private fun DocumentDialogContent(
     var descriptionError by rememberSaveable { mutableStateOf(false) }
     var fileError by rememberSaveable { mutableStateOf(false) }
 
-    if (documentAction == Res.string.feature_document_update_document) {
-        dialogTitle = stringResource(Res.string.feature_document_update_document)
-        name = TextFieldValue(document?.name ?: "")
-        description = TextFieldValue(document?.description ?: "")
+
+    LaunchedEffect(document?.id) {
+
+        if (documentAction == Res.string.feature_document_update_document) {
+
+            dialogTitle = updateTitle
+
+            name = TextFieldValue(document?.name ?: "")
+
+            description = TextFieldValue(document?.description ?: "")
+        }
     }
 
     fun validateInput(): Boolean {
@@ -370,6 +403,7 @@ private fun DocumentDialogContent(
             }
         }
     }
+
 }
 
 @Composable

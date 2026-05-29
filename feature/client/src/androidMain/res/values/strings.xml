@@ -8,7 +8,7 @@
 
     See https://github.com/openMF/android-client/blob/master/LICENSE.md
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="feature_client_pinpoint_google_maps_key" templateMergeStrategy="preserve" translatable="false">AIzaSyBbeT2BaMWLj-lReCgYoNmXs_TIyRLr9qQ</string>
 
 </resources>

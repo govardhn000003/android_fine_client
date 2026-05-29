@@ -10,7 +10,7 @@
 package com.mifos.core.network.model
 
 import kotlinx.serialization.Serializable
-
+import kotlinx.serialization.SerialName
 /**
  *
  *
@@ -27,6 +27,22 @@ import kotlinx.serialization.Serializable
  * @param waitingForDisbursal
  */
 
+@Serializable
+data class GetClientsLoanAccountsStatus(
+    @SerialName("id") val id: Long? = null,
+    @SerialName("code") val code: String? = null,
+    @SerialName("value") val value: String? = null,          // ← API sends "value"
+    // val description: String? = null                       // ← is it "description" or "value"?
+    @SerialName("pendingApproval") val pendingApproval: Boolean? = null,
+    @SerialName("waitingForDisbursal") val waitingForDisbursal: Boolean? = null,
+    @SerialName("active") val active: Boolean? = null,
+    @SerialName("closedObligationsMet") val closedObligationsMet: Boolean? = null,
+    @SerialName("closedWrittenOff") val closedWrittenOff: Boolean? = null,
+    @SerialName("closedRescheduled") val closedRescheduled: Boolean? = null,
+    @SerialName("closed") val closed: Boolean? = null,
+    @SerialName("overpaid") val overpaid: Boolean? = null,
+)
+/*
 @Serializable
 data class GetClientsLoanAccountsStatus(
 
@@ -53,3 +69,4 @@ data class GetClientsLoanAccountsStatus(
     val waitingForDisbursal: Boolean? = null,
 
 )
+*/

@@ -184,7 +184,7 @@ fun SavingsAccountsScreen(
 
                                                 is Actions.ApproveAccount -> onAction.invoke(
                                                     SavingsAccountAction.ApproveAccount(
-                                                        state.clientId,
+                                                        savings.id ?: -1,
                                                     ),
                                                 )
 

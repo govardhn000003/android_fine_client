@@ -11,10 +11,14 @@ package com.mifos.core.model.objects.databaseobjects
 
 import com.mifos.core.model.utils.Parcelable
 import com.mifos.core.model.utils.Parcelize
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
+
 
 @Parcelize
 data class Status(
     var code: String? = null,
 
     var value: String? = null,
+    //var id: Int? = null
 ) : Parcelable

@@ -77,6 +77,7 @@ fun MifosScaffold(
     val hasNavigationItems = navigationData?.shouldShowNavigation == true
     val isNavigationRailVisible = !isCompact && hasNavigationItems
     val isNavigationBarVisible = isCompact && hasNavigationItems
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -96,7 +97,7 @@ fun MifosScaffold(
                     ScaffoldBottomAppBar(navigationData = requireNotNull(navigationData))
                 }
             } else {
-                MifosBottomBar()
+                //MifosBottomBar() // Shows "Powered By" text at the Bottom of each Screen.
             }
         },
         snackbarHost = {

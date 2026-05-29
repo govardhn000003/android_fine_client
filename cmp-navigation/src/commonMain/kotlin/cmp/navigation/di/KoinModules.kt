@@ -20,6 +20,8 @@ import com.mifos.core.network.di.DataManagerModule
 import com.mifos.core.network.di.NetworkModule
 import com.mifos.feature.activate.di.ActivateModule
 import com.mifos.feature.auth.di.AuthModule
+import com.mifos.feature.auth.di.authDataModule
+import com.mifos.feature.auth.di.authDomainModule
 import com.mifos.feature.center.di.CenterModule
 import com.mifos.feature.checker.inbox.task.di.CheckerInboxTaskModule
 import com.mifos.feature.client.di.ClientModule
@@ -72,6 +74,8 @@ object KoinModules {
         includes(
             ActivateModule,
             AuthModule,
+            authDataModule,
+            authDomainModule,
             CenterModule,
             CheckerInboxTaskModule,
             ClientModule,

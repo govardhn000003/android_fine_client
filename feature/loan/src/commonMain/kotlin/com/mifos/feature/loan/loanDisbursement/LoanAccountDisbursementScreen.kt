@@ -211,6 +211,7 @@ private fun LoanAccountDisbursementContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(horizontal = 12.dp)
             .verticalScroll(scrollState),
     ) {
         Spacer(modifier = Modifier.height(16.dp))
@@ -267,12 +268,14 @@ private fun LoanAccountDisbursementContent(
                 .heightIn(44.dp),
             onClick = {
                 if (isFieldValid(amount = amount)) {
-                    val date = DateHelper.getDateAsStringFromLong(
+                    val date = DateHelper.getDateFormatWithSpaceFromLong(
                         disbursementDate,
                     )
                     val loanDisbursement = LoanDisbursement(
+                        dateFormat = "dd MMMM yyyy",
+                        locale = "en",
                         note = note,
-                        paymentId = paymentTypeId,
+                        paymentTypeId = paymentTypeId,
                         actualDisbursementDate = date,
                         transactionAmount = amount.toDouble(),
                     )

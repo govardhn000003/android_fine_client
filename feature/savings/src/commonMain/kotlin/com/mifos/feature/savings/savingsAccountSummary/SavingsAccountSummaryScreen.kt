@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.DarkGray
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mifos.core.common.utils.DateHelper
@@ -112,8 +113,9 @@ internal fun SavingsAccountSummaryScreen(
     viewmodel: SavingsAccountSummaryViewModel = koinViewModel(),
 ) {
     val uiState by viewmodel.savingsAccountSummaryUiState.collectAsStateWithLifecycle()
-    val accountId = viewmodel.savingsNavigationData.id
-    val savingsAccountType = viewmodel.savingsNavigationData.type
+    // Read directly from ViewModel typed route — no savingsNavigationData needed
+    val accountId = viewmodel.savingsAccountId
+    val savingsAccountType = viewmodel.savingsAccountType
 
     LaunchedEffect(key1 = Unit) {
         viewmodel.loadSavingAccount(savingsAccountType.endpoint, accountId)
@@ -325,23 +327,23 @@ private fun SavingsAccountSummaryContent(
                         Button(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 6.dp),
                             onClick = {
                                 onWithdrawButtonClicked.invoke(
                                     savingsAccountWithAssociations,
                                 )
                             },
                         ) {
-                            Text(text = stringResource(Res.string.feature_savings_withdrawal))
+                            Text(text = stringResource(Res.string.feature_savings_withdrawal), fontSize = 14.sp)
                         }
 
                         Button(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 6.dp),
                             onClick = { onDepositButtonClicked.invoke(savingsAccountWithAssociations) },
                         ) {
-                            Text(text = stringResource(Res.string.feature_savings_make_deposit))
+                            Text(text = stringResource(Res.string.feature_savings_make_deposit), fontSize = 14.sp)
                         }
                     }
 

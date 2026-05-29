@@ -61,6 +61,8 @@ import com.mifos.core.model.objects.noncoreobjects.Document
 import com.mifos.core.ui.components.MifosEmptyUi
 import com.mifos.core.ui.components.MifosProgressIndicator
 import com.mifos.feature.document.documentDialog.DocumentDialogScreen
+import com.mifos.feature.document.documentDialog.DocumentDialogUiState
+import com.mifos.feature.document.documentDialog.DocumentDialogViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -72,16 +74,36 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun DocumentListScreen(
     viewModel: DocumentListViewModel = koinViewModel(),
+    dialogViewModel: DocumentDialogViewModel = koinViewModel(), //  ADD THIS
     onBackPressed: () -> Unit,
 ) {
     val state by viewModel.documentListUiState.collectAsStateWithLifecycle()
     val refreshState by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val downloadState by viewModel.downloadDocumentState.collectAsStateWithLifecycle()
+    val dialogUiState by dialogViewModel.documentDialogUiState.collectAsStateWithLifecycle() //  ADD THIS
+
     val removeState by viewModel.removeDocumentState.collectAsStateWithLifecycle()
     var isDialogBoxActive by rememberSaveable { mutableStateOf(false) }
     var dialogBoxAction: StringResource? by remember { mutableStateOf(null) }
     var dialogDocument by rememberSaveable { mutableStateOf(Document()) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val uploadState by viewModel.uploadDocumentState.collectAsStateWithLifecycle()
+
+    //  ADD THIS - Observe dialog state and refresh list on success
+    LaunchedEffect(dialogUiState) {
+        when (dialogUiState) {
+            is DocumentDialogUiState.ShowDocumentedCreatedSuccessfully,
+            is DocumentDialogUiState.ShowDocumentUpdatedSuccessfully,
+                -> {
+                isDialogBoxActive = false
+                viewModel.loadDocumentList() // ✅ Refresh list immediately
+                dialogViewModel.resetDialogUiState() // ✅ Reset dialog state
+            }
+
+            else -> Unit
+        }
+    }
 
     if (isDialogBoxActive) {
         DocumentDialogScreen(
@@ -95,6 +117,10 @@ internal fun DocumentListScreen(
                 isDialogBoxActive = false
                 onBackPressed()
             },
+            onDocumentAddSuccess = {           //  ADD THIS CALLBACK
+                isDialogBoxActive = false
+                viewModel.loadDocumentList()      //  Refresh list after upload/update
+            },
         )
     }
 
@@ -102,6 +128,13 @@ internal fun DocumentListScreen(
         viewModel.loadDocumentList()
     }
 
+    LaunchedEffect(uploadState) {
+        if (uploadState) {
+            isDialogBoxActive = false          //  Close dialog
+            viewModel.resetUploadState()
+        }
+
+    }
     LaunchedEffect(downloadState) {
         if (downloadState) {
             snackbarHostState.showSnackbar(getString(Res.string.feature_document_download_successful))
@@ -190,9 +223,11 @@ internal fun DocumentListScreen(
         title = stringResource(Res.string.feature_document_title),
         onBackPressed = onBackPressed,
         actions = {
-            IconButton(onClick = {
-                onAddDocument()
-            }) {
+            IconButton(
+                onClick = {
+                    onAddDocument()
+                },
+            ) {
                 Icon(imageVector = MifosIcons.Add, contentDescription = "Add Icon")
             }
         },

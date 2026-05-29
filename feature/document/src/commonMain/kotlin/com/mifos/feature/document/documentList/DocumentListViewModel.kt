@@ -13,6 +13,7 @@ import androidclient.feature.document.generated.resources.Res
 import androidclient.feature.document.generated.resources.feature_document_failed_to_download_document
 import androidclient.feature.document.generated.resources.feature_document_failed_to_load_documents_list
 import androidclient.feature.document.generated.resources.feature_document_failed_to_remove_document
+import androidclient.feature.document.generated.resources.feature_document_failed_to_update_document
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,13 +46,51 @@ class DocumentListViewModel(
     private val _downloadDocumentState = MutableStateFlow(false)
     val downloadDocumentState = _downloadDocumentState.asStateFlow()
 
+    // For Updating Documents List after Adding Data Success.
+    private val _uploadDocumentState = MutableStateFlow(false)
+    val uploadDocumentState = _uploadDocumentState.asStateFlow()
+
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing = _isRefreshing.asStateFlow()
 
+/*
     fun refreshDocumentList() {
         _isRefreshing.value = true
         loadDocumentList()
         _isRefreshing.value = false
+    }
+*/
+
+    //  Fixed — wait for completion
+    fun refreshDocumentList() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            getDocumentsListUseCase(entityType, entityId).collect { result ->
+                when (result) {
+                    is DataState.Loading -> Unit  // already showing refresh indicator
+                    is DataState.Success -> {
+                        _documentListUiState.value = DocumentListUiState.DocumentList(result.data)
+                        _isRefreshing.value = false  // ✅ Only stop after data arrives
+                    }
+                    is DataState.Error -> {
+                        _documentListUiState.value = DocumentListUiState.Error(
+                            Res.string.feature_document_failed_to_load_documents_list
+                        )
+                        _isRefreshing.value = false
+                    }
+                }
+            }
+        }
+    }
+
+
+    fun onDocumentUploaded() {
+        _uploadDocumentState.value = true
+        loadDocumentList()                     //  Refresh immediately
+    }
+
+    fun resetUploadState() {
+        _uploadDocumentState.value = false
     }
 
     fun loadDocumentList() =
@@ -106,4 +145,5 @@ class DocumentListViewModel(
                 }
             }
         }
+
 }

@@ -16,6 +16,7 @@ import com.mifos.core.model.objects.databaseobjects.OfflineCenter
 import com.mifos.core.model.objects.payloads.ChargesPayload
 import com.mifos.core.model.objects.payloads.GroupLoanPayload
 import com.mifos.core.model.objects.responses.SaveResponse
+import com.mifos.core.model.objects.settings.PasswordChangeResponse
 import com.mifos.core.model.objects.template.loan.GroupLoanTemplate
 import com.mifos.core.network.model.CollectionSheetPayload
 import com.mifos.core.network.model.Payload
@@ -30,6 +31,7 @@ import com.mifos.room.entities.organisation.OfficeEntity
 import com.mifos.room.entities.organisation.StaffEntity
 import io.ktor.client.statement.HttpResponse
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -152,11 +154,20 @@ class DataManager : KoinComponent {
         return mBaseApiManager.loanService.getLoanRepaymentSchedule(loanId)
     }
 
-    fun approveLoan(
+    suspend fun approveLoan(
         loanId: Int,
         loanApproval: com.mifos.core.model.objects.account.loan.LoanApproval?,
-    ): Flow<GenericResponse> {
+    ): GenericResponse {
         return mBaseApiManager.loanService.approveLoanApplication(loanId, loanApproval)
+    }
+
+    // Delegate to Loan Service
+    fun getLoanById(
+        loanId: Int,
+    ): Flow<LoanWithAssociationsEntity> = flow {
+        emit(
+            mBaseApiManager.loanService.getLoanByIdWithAllAssociations(loanId),
+        )
     }
 
     fun getListOfLoanCharges(loanId: Int): Flow<List<ChargesEntity>> {
@@ -166,4 +177,29 @@ class DataManager : KoinComponent {
     fun getListOfCharges(clientId: Int): Flow<Page<ChargesEntity>> {
         return mBaseApiManager.loanService.getListOfCharges(clientId)
     }
+
+    suspend fun changePassword(userId: Long, newPassword: String): PasswordChangeResponse {
+       return mBaseApiManager.userPasswordChangeApi.updatePassword(
+            userId,
+            mapOf(
+                "password" to newPassword,
+                "repeatPassword" to newPassword,
+            )
+        )
+    }
+
+    suspend fun validateOldPassword(username: String, oldPassword: String): Boolean {
+        return try {
+            mBaseApiManager.userPasswordChangeApi.validateOldPassword(
+                mapOf(
+                    "username" to username,
+                    "password" to oldPassword,
+                ),
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
 }

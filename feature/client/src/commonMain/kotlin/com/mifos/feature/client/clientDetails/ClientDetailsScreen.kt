@@ -12,6 +12,7 @@
 package com.mifos.feature.client.clientDetails
 
 import androidclient.feature.client.generated.resources.Res
+import androidclient.feature.client.generated.resources.add_e_kyc
 import androidclient.feature.client.generated.resources.feature_client
 import androidclient.feature.client.generated.resources.feature_client_account_number
 import androidclient.feature.client.generated.resources.feature_client_accounts
@@ -58,6 +59,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -99,6 +102,8 @@ import com.mifos.core.designsystem.icon.MifosIcons
 import com.mifos.core.ui.components.MifosProgressIndicator
 import com.mifos.core.ui.components.MifosUserImage
 import com.mifos.core.ui.util.DevicePreview
+import com.mifos.core.ui.util.EventsEffect
+import com.mifos.feature.client.clientDetails.ClientDetailsViewModel.ClientDetailsEvent
 import com.mifos.feature.client.utils.rememberPlatformCameraLauncher
 import com.mifos.room.entities.accounts.loans.LoanAccountEntity
 import com.mifos.room.entities.accounts.savings.SavingAccountDepositTypeEntity
@@ -130,7 +135,9 @@ internal fun ClientDetailsScreen(
     savingsAccountSelected: (Int, SavingAccountDepositTypeEntity) -> Unit,
     activateClient: (Int) -> Unit,
     clientDetailsViewModel: ClientDetailsViewModel = koinViewModel(),
-) {
+    addEKyc: () -> Unit,
+
+    ) {
     val clientId by clientDetailsViewModel.clientId.collectAsStateWithLifecycle()
 
     val state = clientDetailsViewModel.clientDetailsUiState.collectAsStateWithLifecycle().value
@@ -204,6 +211,7 @@ internal fun ClientDetailsScreen(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false },
             ) {
+
                 MifosMenuDropDownItem(
                     option = stringResource(Res.string.feature_client_add_loan_account),
                     onClick = {
@@ -333,6 +341,9 @@ internal fun ClientDetailsScreen(
                     onClick = {
                         showSelectImageDialog = true
                     },
+                    onAddEkyc = {
+                        addEKyc()
+                    }
                 )
             }
         }
@@ -345,6 +356,7 @@ private fun MifosClientDetailsScreen(
     padding: PaddingValues,
     onClick: () -> Unit,
     savingsAccountSelected: (Int, SavingAccountDepositTypeEntity) -> Unit,
+    onAddEkyc: () -> Unit, //  ADD THIS
     clientDetailsViewModel: ClientDetailsViewModel = koinViewModel(),
 ) {
     val client = clientDetailsViewModel.client.collectAsStateWithLifecycle().value
@@ -352,12 +364,30 @@ private fun MifosClientDetailsScreen(
     val savingsAccounts = clientDetailsViewModel.savingsAccounts.collectAsStateWithLifecycle().value
     val profileImage = clientDetailsViewModel.profileImage.collectAsStateWithLifecycle()
 
+    EventsEffect(clientDetailsViewModel.eventFlow) { event ->
+        /*when (event) {
+            ClientDetailsEvent.NavigateToAddEkyc -> {
+                onAddEkyc()
+            }
+        }*/
+        when (event) {
+            ClientDetailsEvent.NavigateToAddEkyc -> onAddEkyc()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(padding)
             .verticalScroll(rememberScrollState()),
     ) {
+        AddEkycRow(
+            onClick = {
+                clientDetailsViewModel.onAddEkycClicked()
+                //navController.navigate(ClientScreens.AddEKyc.route)
+            }
+        )
+
         Spacer(modifier = Modifier.height(20.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -880,5 +910,46 @@ private fun ClientDetailsScreenPreview() {
         loanAccountSelected = {},
         savingsAccountSelected = { _, _ -> },
         activateClient = {},
+        addEKyc = {},
     )
 }
+
+@Composable
+private fun AddEkycRow(
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        ),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = MifosIcons.Upload, // or any suitable icon
+                contentDescription = "Add eKYC",
+                tint = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Text(
+                text = stringResource(Res.string.add_e_kyc),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+

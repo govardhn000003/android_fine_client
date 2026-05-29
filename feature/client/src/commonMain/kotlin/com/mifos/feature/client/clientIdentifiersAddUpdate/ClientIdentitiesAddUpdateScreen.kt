@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CardDefaults
@@ -50,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -365,6 +367,84 @@ private fun ClientIdentifiersDocumentPreview(
     onAction: (ClientIdentifiersAddUpdateAction) -> Unit,
 ) {
     Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+
+        //  IMAGE AREA (takes remaining space only)
+        Box(
+            modifier = Modifier
+                .weight(1f)   // ✅ IMPORTANT FIX
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            MifosCard(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                elevation = 0.dp,
+                borderStroke = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.secondaryContainer
+                ),
+                modifier = Modifier.fillMaxSize()
+            ) {
+
+                if (state.fileExtension == "pdf") {
+                    PdfPreview(
+                        state.documentImageFile!!,
+                        Modifier.fillMaxSize()
+                    )
+                } else {
+                    AsyncImage(
+                        model = state.documentImageFile,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // 🟢 BUTTONS (always visible)
+        MifosTwoButtonRow(
+            firstBtnText = stringResource(Res.string.client_identifier_btn_back),
+            secondBtnText = if (state.previewButtonHandle == PreviewButtonHandle.UploadNew) {
+                stringResource(Res.string.client_identifier_btn_upload_new)
+            } else {
+                stringResource(Res.string.client_identifier_btn_submit)
+            },
+            onFirstBtnClick = {
+                if (state.previewButtonHandle == PreviewButtonHandle.Hide) {
+                    onAction(ClientIdentifiersAddUpdateAction.NavigateBack)
+                } else {
+                    onAction(ClientIdentifiersAddUpdateAction.OnClosePreview)
+                }
+            },
+            onSecondBtnClick = {
+                if (state.previewButtonHandle == PreviewButtonHandle.UploadNew) {
+                    onAction(ClientIdentifiersAddUpdateAction.OnShowBottomSheet)
+                } else {
+                    onAction(ClientIdentifiersAddUpdateAction.OnClosePreview)
+                }
+            },
+            isSecondButtonEnabled = state.previewButtonHandle != PreviewButtonHandle.Hide,
+            isButtonIconVisible = false,
+        )
+    }
+}
+
+/*
+@Composable
+private fun ClientIdentifiersDocumentPreview(
+    state: ClientIdentifiersAddUpdateState,
+    modifier: Modifier = Modifier,
+    onAction: (ClientIdentifiersAddUpdateAction) -> Unit,
+) {
+    Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -421,3 +501,4 @@ private fun ClientIdentifiersDocumentPreview(
         )
     }
 }
+*/

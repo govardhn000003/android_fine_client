@@ -23,7 +23,11 @@ fun NavGraphBuilder.clientCollateralDetailDestination(
     navController: NavController,
 ) {
     composable<ClientCollateralDetailRoute> {
-        ClientCollateralDetailScreen(navController)
+        ClientCollateralDetailScreen(
+            onNavigateBack = { navController.popBackStack() },
+            navController = navController
+        )
+        //ClientCollateralDetailScreen(navController)
     }
 }
 

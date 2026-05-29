@@ -44,10 +44,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.mifos.core.designsystem.component.BasicDialogState
@@ -87,12 +91,60 @@ internal fun ClientProfileDetailsScreen(
     modifier: Modifier = Modifier,
     viewModel: ClientProfileDetailsViewModel = koinViewModel(),
     navigateToAddCharge: (Int) -> Unit,
+    shouldRefreshImage: Boolean = false,  // ADD this new param at the end
+    shouldRefreshClient: Boolean = false,
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
+
+    //  ADD HERE (inside composable scope)
+    val updatedImageFlow = savedStateHandle
+        ?.getStateFlow<ByteArray?>("updated_image", null)
+
+    val updatedImage by updatedImageFlow
+        ?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(null) }   // Safe Null Handling.
+    // Creating a Merged State inside Composable.
+    val updatedState = state.copy(
+        profileImage = updatedImage ?: state.profileImage,
+    )
+
+    // In ClientProfileDetailsScreen — add this variable first
+
+    LaunchedEffect(shouldRefreshClient) { // Client Data Refreshing.
+        if (shouldRefreshClient) {
+            viewModel.trySendAction(ClientProfileDetailsAction.RefreshClientDetails)
+
+            // reset flag
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.set("client_updated", false)
+        }
+    }
+
+    LaunchedEffect(shouldRefreshImage) {  // Client Image Refreshing.
+        //viewModel.trySendAction(ClientProfileDetailsAction.RefreshImage)
+
+        /*navController.currentBackStackEntry
+            ?.savedStateHandle
+            ?.set("image_updated", false)*/
+    }
+
+    LifecycleResumeEffect(Unit) {
+        //viewModel.trySendAction(ClientProfileDetailsAction.RefreshImage)
+        //viewModel.trySendAction(ClientProfileDetailsAction.RefreshImage)
+        onPauseOrDispose {}
+    }
 
     EventsEffect(viewModel.eventFlow) { event ->
         when (event) {
             ClientProfileDetailsEvent.NavigateBack -> {
+
+                val imageToSend = updatedImage ?: state.profileImage
+
+                navController.previousBackStackEntry
+                    ?.savedStateHandle
+                    ?.set("updated_image", imageToSend)
                 onNavigateBack.invoke()
             }
 
@@ -101,30 +153,37 @@ internal fun ClientProfileDetailsScreen(
                     ClientProfileDetailsActionItem.AddCharge -> {
                         navigateToAddCharge(state.client?.id ?: -1)
                     }
+
                     ClientProfileDetailsActionItem.ApplyNewApplication -> {
                         navigateToApplyNewApplication(
                             state.client?.id ?: -1,
                             state.client?.status?.value ?: "",
                         )
                     }
+
                     ClientProfileDetailsActionItem.AssignStaff -> {
                         navigateToAssignStaff(state.client?.id ?: -1)
                     }
+
                     ClientProfileDetailsActionItem.ClientScreenReports -> {}
                     ClientProfileDetailsActionItem.ClosureApplication -> {
                         navigateToClientClosure(state.client?.id ?: -1)
                     }
+
                     ClientProfileDetailsActionItem.CreateCollateral -> {
                         navigateToCollateral(state.client?.id ?: -1)
                     }
+
                     ClientProfileDetailsActionItem.CreateSelfServiceUsers -> {}
                     ClientProfileDetailsActionItem.CreateStandingInstructions -> {}
                     ClientProfileDetailsActionItem.TransferClient -> {
                         navigateToClientTransfer(state.client?.id ?: -1)
                     }
+
                     ClientProfileDetailsActionItem.UpdateDefaultAccount -> {
                         navigateToUpdateDefaultAccount(state.client?.id ?: -1)
                     }
+
                     ClientProfileDetailsActionItem.ViewStandingInstructions -> {}
                 }
             }
@@ -156,7 +215,7 @@ internal fun ClientProfileDetailsScreen(
     ClientProfileDetailsScaffold(
         navController = navController,
         modifier = modifier,
-        state = state,
+        state = updatedState,
         onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
     )
 }

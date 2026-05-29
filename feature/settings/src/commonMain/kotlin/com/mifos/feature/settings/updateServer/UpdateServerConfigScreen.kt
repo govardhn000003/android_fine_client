@@ -105,16 +105,34 @@ internal fun UpdateServerConfigScreenRoute(
     val result by viewModel.result.collectAsStateWithLifecycle(false)
     var showCountdown by rememberSaveable { mutableStateOf(false) }
 
+    /*
+    * Now we can be very precise. Your screen is almost correct, but there are two real bugs and one architectural misuse that explain both symptoms:
+
+    “UpdateServerConfig button looks not tappable / not working”
+
+    Server config changes don’t actually take effect*/
+
     LaunchedEffect(result) {
         if (result) {
             showCountdown = true
         }
     }
+    val serverConfig = viewModel.state.value
+
+    if (serverConfig == null) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         UpdateServerConfigScreenContent(
             modifier = modifier,
-            serverConfig = viewModel.state.value!!,
+            serverConfig = serverConfig,
             protocolError = protocolError,
             apiPathError = apiPathError,
             endPointError = endPointError,
@@ -170,7 +188,7 @@ internal fun UpdateServerConfigScreenContent(
         endPointError,
         portError,
         tenantError,
-    ).any { it != null }
+    ).any { !it.isNullOrBlank()/*it != null */ }  //
 
     MifosScaffold(
         modifier = modifier,

@@ -11,12 +11,35 @@ package com.mifos.core.model.objects.account.loan
 
 import com.mifos.core.model.utils.Parcelable
 import com.mifos.core.model.utils.Parcelize
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
-@Parcelize
+//@Parcelize
+@Serializable
+data class LoanApproval(
+    @SerialName("approvedOnDate")
+    val approvedOnDate: String? = null,
+
+    @SerialName("approvedLoanAmount")
+    val approvedLoanAmount: Double? = null,
+
+    @SerialName("expectedDisbursementDate")
+    val expectedDisbursementDate: String? = null,
+
+    @SerialName("note")
+    val note: String? = null,
+
+    @SerialName("dateFormat")
+    val dateFormat: String? = null,
+
+    @SerialName("locale")
+    val locale: String? = null,
+)//:Parcelable
+/*
 class LoanApproval(
     var approvedOnDate: String? = null,
 
-    var approvedLoanAmount: String? = null,
+    var approvedLoanAmount: Double? = null,
 
     var expectedDisbursementDate: String? = null,
 
@@ -24,5 +47,6 @@ class LoanApproval(
 
     var locale: String = "en",
 
-    var dateFormat: String = "dd MMMM yyyy",
+    var dateFormat: String = "dd MMMM yyyy"
 ) : Parcelable
+*/

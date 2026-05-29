@@ -33,16 +33,24 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +63,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mifos.core.designsystem.icon.MifosIcons
@@ -122,6 +131,242 @@ fun MifosOutlinedTextField(
         ),
     )
 }
+
+
+// MifosOutlinedTextField For KeyBoard Action "DONE"
+
+@Composable
+fun MifosOutlinedTextFieldActionDone(
+    value: TextFieldValue,
+    onValueChanged: (TextFieldValue) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    singleLine: Boolean = true,
+    icon: ImageVector? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    error: String? = null,
+    shape: Shape = DesignToken.shapes.medium,
+    keyboardType: KeyboardType = KeyboardType.Text,  //  Added keyboardType param
+    //keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onDone: () -> Unit = {}
+) {
+
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    var isFocused by remember {mutableStateOf(false)}
+
+    val postalCodeFocusRequester = remember { FocusRequester() }
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChanged,
+
+        label = {
+            Text(
+                text = label,
+                style = MifosTypography.bodySmall,
+            )
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = if(label == "Postal Code") 0.dp else 16.dp , end = if(label == "Postal Code") 0.dp else 16.dp)
+            .focusRequester(postalCodeFocusRequester)
+            .onFocusChanged { isFocused = it.isFocused },
+        //.padding(start = 16.dp, end = 16.dp),
+        shape = shape,
+        leadingIcon = if (icon != null) {
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                )
+            }
+        } else {
+            null
+        },
+        trailingIcon = trailingIcon,
+        maxLines = maxLines,
+        singleLine = singleLine,
+        textStyle = LocalDensity.current.run {
+            TextStyle(fontSize = 18.sp)
+        },
+        keyboardOptions = KeyboardOptions(
+            imeAction = ImeAction.Done,
+            keyboardType = keyboardType,        // ✅ Applied here
+
+        ),
+        //keyboardActions = keyboardActions,  // ✅ Applied here,
+
+        visualTransformation = visualTransformation,
+        isError = error != null,
+        supportingText = {
+            if (error != null) {
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+            unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+        ),
+    )
+}
+
+@Composable
+fun MifosOutlinedTextFieldActionDone1(
+    value: TextFieldValue,
+    onValueChanged: (TextFieldValue) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    singleLine: Boolean = true,
+    icon: ImageVector? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    error: String? = null,
+    shape: Shape = DesignToken.shapes.medium,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    focusRequester: FocusRequester = remember { FocusRequester() },    // ✅ Added
+    onFocusChanged: (FocusRequester) -> Unit = {},                     // ✅ Added
+    onDone: () -> Unit = {},
+) {
+    val focusManager = LocalFocusManager.current
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChanged,
+        label = {
+            Text(
+                text = label,
+                style = MifosTypography.bodySmall,
+            )
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester)               // ✅ Use passed focusRequester
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused) {
+                    onFocusChanged(focusRequester)        // ✅ Notify caller which
+                    //    FocusRequester is active
+                }
+            },
+        shape = shape,
+        leadingIcon = if (icon != null) {
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                )
+            }
+        } else {
+            null
+        },
+        trailingIcon = trailingIcon,
+        maxLines = maxLines,
+        singleLine = singleLine,
+        textStyle = LocalDensity.current.run {
+            TextStyle(fontSize = 18.sp)
+        },
+        keyboardOptions = KeyboardOptions(
+            imeAction = ImeAction.Done,
+            keyboardType = keyboardType,
+        ),
+        keyboardActions = KeyboardActions(
+            onDone = {
+                onDone()                                  // ✅ Caller handles
+                //    freeFocus + clearFocus
+            }
+        ),
+        visualTransformation = visualTransformation,
+        isError = error != null,
+        supportingText = {
+            if (error != null) {
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+            unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+        ),
+    )
+}
+
+
+
+/*
+@Composable
+fun MifosOutlinedTextFieldActionDone(
+    value: TextFieldValue,
+    onValueChanged: (TextFieldValue) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    singleLine: Boolean = true,
+    icon: ImageVector? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    error: String? = null,
+    shape: Shape = DesignToken.shapes.medium  //  Flexible shape parameter
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChanged,
+        label = {
+            Text(
+                text = label,
+                style = MifosTypography.bodySmall,
+            )
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = if(label == "Postal Code") 0.dp else 16.dp , end = if(label == "Postal Code") 0.dp else 16.dp),
+        leadingIcon = if (icon != null) {
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                )
+            }
+        } else {
+            null
+        },
+        trailingIcon = trailingIcon,
+        maxLines = maxLines,
+        singleLine = singleLine,
+        textStyle = LocalDensity.current.run {
+            TextStyle(fontSize = 18.sp)
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        visualTransformation = visualTransformation,
+        isError = error != null,
+        supportingText = {
+            if (error != null) {
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+            unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+        ),
+        shape = shape,
+    )
+}
+*/
+
+
 
 @Composable
 fun MifosOutlinedTextField(
@@ -282,6 +527,7 @@ fun MifosOutlinedTextField(
         shape = DesignToken.shapes.medium,
         trailingIcon = trailingIcon,
         maxLines = maxLines,
+
         singleLine = singleLine,
         textStyle = TextStyle(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -486,6 +732,65 @@ fun MifosOutlinedTextField(
     )
 }
 
+    // Another Compose method for "TextFieldValue" type for "Cursor Placement" issues.
+@Composable
+fun MifosOutlinedTextField2(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    shape: Shape = DesignToken.shapes.medium,
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+        unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+        errorBorderColor = MaterialTheme.colorScheme.error,
+    ),
+    textStyle: TextStyle = MifosTypography.bodyLarge,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    config: MifosTextFieldConfig = MifosTextFieldConfig(),
+    onClickClearIcon: () -> Unit = { onValueChange(TextFieldValue("")) },
+) {
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val showIcon by rememberUpdatedState(value.text.isNotEmpty())
+
+    OutlinedTextField(
+        shape = shape,
+        colors = colors,
+        value = value,
+        label = { Text(text = label) },
+        onValueChange = onValueChange,
+        textStyle = textStyle,
+        modifier = modifier.fillMaxWidth(),
+        enabled = config.enabled,
+        readOnly = config.readOnly,
+        visualTransformation = config.visualTransformation,
+        keyboardOptions = config.keyboardOptions,
+        keyboardActions = config.keyboardActions,
+        interactionSource = interactionSource,
+        singleLine = config.singleLine,
+        maxLines = config.maxLines,
+        prefix = config.prefix,
+        minLines = config.minLines,
+        leadingIcon = config.leadingIcon,
+        isError = config.isError,
+        trailingIcon = {
+            AnimatedContent(
+                targetState = config.showClearIcon && isFocused && showIcon,
+            ) {
+                if (it) {
+                    ClearIconButton(
+                        showClearIcon = true,
+                        clearIcon = config.clearIcon,
+                        onClickClearIcon = onClickClearIcon,
+                    )
+                } else {
+                    config.trailingIcon?.invoke()
+                }
+            }
+        }
+    )
+}
+
 data class MifosTextFieldConfig(
     val enabled: Boolean = true,
     val showClearIcon: Boolean = true,
@@ -563,4 +868,81 @@ private fun MifosDatePickerTextFieldPreview() {
             openDatePicker = { /* open picker */ },
         )
     }
+}
+
+@Composable
+fun MifosOutlinedTextFieldTemp(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    error: String?,
+    modifier: Modifier,
+    maxLines: Int = 1,
+    readOnly: Boolean = false,
+    singleLine: Boolean = true,
+    icon: ImageVector? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    enabled: Boolean = true,
+    focusRequester: FocusRequester = remember { FocusRequester() },       //  Added
+    onFocusChanged: (FocusRequester) -> Unit = {},                        //  Added
+) {
+    OutlinedTextField(
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+            unfocusedBorderColor = MaterialTheme.colorScheme.secondaryContainer,
+        ),
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        modifier = modifier
+            .focusRequester(focusRequester)           // ✅ Attach FocusRequester
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused) {
+                    onFocusChanged(focusRequester)    // ✅ Notify caller which
+                    //    FocusRequester is active
+                }
+            },
+        readOnly = readOnly,
+        enabled = enabled,
+        leadingIcon = if (icon != null) {
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                )
+            }
+        } else {
+            null
+        },
+        shape = DesignToken.shapes.medium,
+        trailingIcon = trailingIcon,
+        maxLines = maxLines,
+        singleLine = singleLine,
+        textStyle = TextStyle(
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = MaterialTheme.typography.bodyLarge.fontSize,
+            lineHeight = 24.sp,
+            letterSpacing = 0.5f.sp,
+            fontWeight = FontWeight.Normal,
+        ),
+        keyboardOptions = KeyboardOptions(
+            imeAction = ImeAction.Next,
+            keyboardType = keyboardType,
+        ),
+        visualTransformation = visualTransformation,
+        isError = error != null,
+        supportingText = if (error != null) {
+            {
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        } else {
+            null
+        },
+    )
 }

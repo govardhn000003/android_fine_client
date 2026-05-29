@@ -80,6 +80,7 @@ import kotlinx.serialization.Serializable
         ),
     ],
 )
+
 @Serializable
 data class LoanWithAssociationsEntity(
     @PrimaryKey(autoGenerate = true)

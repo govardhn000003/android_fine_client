@@ -25,6 +25,7 @@ actual val PlatformSpecificDatabaseModule: Module = module {
 
         MifosDatabaseFactory(androidApplication())
             .createDatabase()
+            .fallbackToDestructiveMigration()
             .fallbackToDestructiveMigrationOnDowngrade(false)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(ioContext)

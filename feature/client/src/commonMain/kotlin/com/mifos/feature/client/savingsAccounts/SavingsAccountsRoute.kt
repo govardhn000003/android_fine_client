@@ -20,6 +20,7 @@ data class SavingsAccountsRoute(
     val clientId: Int = -1,
 )
 
+    // Savings Account List (shows all savings account)
 fun NavGraphBuilder.savingsAccountsDestination(
     navigateBack: () -> Unit,
     navController: NavController,

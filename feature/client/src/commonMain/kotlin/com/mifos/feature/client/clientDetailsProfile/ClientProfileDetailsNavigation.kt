@@ -9,6 +9,7 @@
  */
 package com.mifos.feature.client.clientDetailsProfile
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -33,7 +34,18 @@ fun NavGraphBuilder.clientProfileDetailsDestination(
     navigateToApplyNewApplication: (Int, String) -> Unit,
     navigateToAddCharge: (Int) -> Unit,
 ) {
-    composable<ClientProfileDetailsRoute> {
+    composable<ClientProfileDetailsRoute> { backStackEntry ->
+
+        //  ADD these 3 lines to observe refresh signal:
+        val imageUpdated = backStackEntry.savedStateHandle
+            .getStateFlow("image_updated", false)
+            .collectAsStateWithLifecycle()
+
+            //  ADD THIS HERE (same level)
+        val clientUpdated = backStackEntry.savedStateHandle
+            .getStateFlow("client_updated", false)
+            .collectAsStateWithLifecycle()
+
         ClientProfileDetailsScreen(
             navController = navController,
             onNavigateBack = onNavigateBack,
@@ -47,6 +59,8 @@ fun NavGraphBuilder.clientProfileDetailsDestination(
             navigateToApplyNewApplication = navigateToApplyNewApplication,
             navigateToUpdateSignature = navigateToUpdateSignature,
             navigateToAddCharge = navigateToAddCharge,
+            shouldRefreshImage = imageUpdated.value,  // ADD this param
+            shouldRefreshClient = clientUpdated.value
         )
     }
 }

@@ -75,6 +75,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mifos.core.common.utils.DateHelper
+import com.mifos.core.common.utils.DateHelper.getDateFormatWithSpaceFromLong
 import com.mifos.core.designsystem.component.MifosDatePickerTextField
 import com.mifos.core.designsystem.component.MifosOutlinedTextField
 import com.mifos.core.designsystem.component.MifosScaffold
@@ -98,7 +99,9 @@ import kotlin.time.ExperimentalTime
 
 /**
  * Created by Pronay Sarker on 14/07/2024 (12:04 AM)
+ * SAVINGS aCCOUNT Creation Class.
  */
+
 @Composable
 internal fun SavingsAccountScreen(
     navigateBack: () -> Unit,
@@ -141,6 +144,7 @@ internal fun SavingsAccountScreen(
     )
 }
 
+    // We are using this Screen for "Group Savings account."
 @Composable
 internal fun SavingsAccountScreen(
     uiState: SavingAccountUiState,
@@ -312,6 +316,7 @@ private fun SavingsAccountContent(
 
     Column(
         modifier = modifier
+            .padding(start = 12.dp, end = 12.dp)
             .fillMaxSize()
             .verticalScroll(scrollState),
     ) {
@@ -529,7 +534,7 @@ private fun SavingsAccountContent(
 
                 savingsPayload.externalId = externalId
                 savingsPayload.locale = "en"
-                savingsPayload.submittedOnDate = submittedOnDate.toString()
+                savingsPayload.submittedOnDate = DateHelper.getDateFormatWithSpaceFromLong1(submittedOnDate)
                 savingsPayload.dateFormat = "dd MMMM yyyy"
                 if (isGroupAccount) {
                     savingsPayload.groupId = groupId
@@ -594,3 +599,472 @@ private fun PreviewSavingsAccountScreen(
     ) {
     }
 }
+
+/*
+@Composable
+internal fun SavingsAccountScreen(
+    uiState: SavingAccountUiState,
+    savingProductsTemplate: SavingProductsTemplate,
+    onSavingsProductSelected: (Int) -> Unit,
+    navigateBack: () -> Unit,
+    onRetry: () -> Unit,
+    fetchTemplate: (Int) -> Unit,
+    isGroupAccount: Boolean,
+    clientId: Int,
+    groupId: Int,
+    modifier: Modifier = Modifier,
+    createSavingsAccount: (savingsPayload: SavingsPayload) -> Unit,
+) {
+    val snackBarHostState = remember {
+        SnackbarHostState()
+    }
+
+    MifosScaffold(
+        modifier = modifier,
+        snackbarHostState = snackBarHostState,
+        title = stringResource(Res.string.feature_savings_create_savings_account),
+        onBackPressed = navigateBack,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(it)
+                .fillMaxSize(),
+        ) {
+            when (uiState) {
+                is SavingAccountUiState.ShowProgress -> {
+                    MifosProgressIndicator()
+                }
+
+                is SavingAccountUiState.ShowFetchingError -> {
+                    MifosSweetError(message = stringResource(uiState.message)) {
+                        onRetry()
+                    }
+                }
+
+                is SavingAccountUiState.ShowFetchingErrorString -> {
+                    MifosSweetError(
+                        message = uiState.message,
+                        buttonText = stringResource(Res.string.feature_savings_go_back),
+                        onclick = { onRetry() },
+                    )
+                }
+
+                is SavingAccountUiState.LoadAllSavings -> {
+                    val productSavingsList = uiState.savingsTemplate.getmProductSavings()
+
+                    SavingsAccountContent(
+                        clientId = clientId,
+                        groupId = groupId,
+                        isGroupAccount = isGroupAccount,
+                        fieldOfficerOptions = savingProductsTemplate.fieldOfficerOptions
+                            ?: emptyList(),
+                        savingProductsTemplate = uiState.savingsTemplate,
+                        productSavings = productSavingsList,
+                        onSavingsProductSelected = onSavingsProductSelected,
+                        createSavingsAccount = createSavingsAccount,
+                    )
+
+                    productSavingsList[0].id?.let { it2 -> fetchTemplate.invoke(it2) }
+                }
+
+                is SavingAccountUiState.ShowSavingsAccountCreatedSuccessfully -> {
+                    MifosAlertDialog(
+                        dialogTitle = "Success",
+                        dialogText = stringResource(Res.string.feature_savings_savings_account_submitted_for_approval),
+                        onConfirmation = navigateBack,
+                        onDismissRequest = {},
+                        dismissText = null,
+                    )
+                }
+            }
+        }
+    }
+}
+*/
+
+/*
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
+@Composable
+private fun SavingsAccountContent(
+    clientId: Int,
+    groupId: Int,
+    isGroupAccount: Boolean,
+    fieldOfficerOptions: List<FieldOfficerOptions>,
+    productSavings: List<ProductSavings>,
+    savingProductsTemplate: SavingProductsAndTemplate,
+    onSavingsProductSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    createSavingsAccount: (savingsPayload: SavingsPayload) -> Unit,
+) {
+    var selectedSavingsProduct by rememberSaveable { mutableStateOf("") }
+    var selectedFieldOfficer by rememberSaveable { mutableStateOf("") }
+    var overDraftAllowed by rememberSaveable { mutableStateOf(false) }
+    var enforceMinimumBalance by rememberSaveable { mutableStateOf(false) }
+    var externalId by rememberSaveable { mutableStateOf("") }
+    var maximumOverdraftAmount by rememberSaveable {
+        mutableStateOf("")
+    }
+    var nominalAnnualInterest by rememberSaveable {
+        mutableStateOf("")
+    }
+    var minimumOverdraftAmount by rememberSaveable {
+        mutableStateOf("")
+    }
+    var minimumRequiredBalance by rememberSaveable {
+        mutableStateOf("")
+    }
+    var interestCalculatedUsing by rememberSaveable {
+        mutableStateOf("")
+    }
+    var interestPostingPeriod by rememberSaveable {
+        mutableStateOf("")
+    }
+    var fieldOfficerId by rememberSaveable {
+        mutableStateOf(0)
+    }
+    var selectedSavingsProductID by rememberSaveable {
+        mutableStateOf(0)
+    }
+    var nominalAnnualInterestOverdraft by rememberSaveable {
+        mutableStateOf("")
+    }
+    val density = LocalDensity.current
+    val scrollState = rememberScrollState()
+
+    var pickSubmitDate by rememberSaveable { mutableStateOf(false) }
+    var submittedOnDateString by rememberSaveable{ mutableStateOf("")}
+
+    var submittedOnDate by rememberSaveable {
+        mutableLongStateOf(
+            Clock.System.now().toEpochMilliseconds(),
+        )
+    }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = submittedOnDate,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                return utcTimeMillis >= Clock.System.now().toEpochMilliseconds()
+            }
+        },
+    )
+    if (pickSubmitDate) {
+        Box(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+        ) {
+            DatePickerDialog(
+                onDismissRequest = {
+                    pickSubmitDate = false
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            datePickerState.selectedDateMillis?.let {
+                                submittedOnDate = it
+                                submittedOnDateString = getDateFormatWithSpaceFromLong(it)
+                            }
+                            pickSubmitDate = false
+                        },
+                    ) { Text(stringResource(Res.string.feature_savings_select_date)) }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            pickSubmitDate = false
+                        },
+                    ) { Text(stringResource(Res.string.feature_savings_cancel)) }
+                },
+            ) {
+                DatePicker(state = datePickerState)
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            .fillMaxSize()
+            .verticalScroll(scrollState),
+    ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosTextFieldDropdown(
+            value = selectedSavingsProduct,
+            onValueChanged = {
+                selectedSavingsProduct = it
+            },
+            onOptionSelected = { index, value ->
+                selectedSavingsProduct = value
+                productSavings[index].id?.let {
+                    selectedSavingsProductID = it
+                    onSavingsProductSelected.invoke(it)
+                }
+            },
+            label = stringResource(Res.string.feature_savings_product),
+            options = productSavings.map { it.name.toString() },
+            readOnly = true,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosTextFieldDropdown(
+            value = selectedFieldOfficer,
+            onValueChanged = {
+                selectedFieldOfficer = it
+            },
+            onOptionSelected = { index, value ->
+                selectedFieldOfficer = value
+                fieldOfficerOptions[index].id?.let {
+                    fieldOfficerId = it
+                }
+            },
+            label = stringResource(Res.string.feature_savings_field_officer),
+            options = fieldOfficerOptions.map { it.displayName.toString() },
+            readOnly = true,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosOutlinedTextField(
+            value = externalId,
+            onValueChange = { externalId = it },
+            label = stringResource(Res.string.feature_savings_external_id),
+            error = null,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosDatePickerTextField(
+            value = DateHelper.getDateFormatWithSpaceFromLong(submittedOnDate),
+            label = stringResource(Res.string.feature_savings_submitted_on),
+            openDatePicker = {
+                pickSubmitDate = true
+            },
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosOutlinedTextField(
+            value = nominalAnnualInterest,
+            onValueChange = { nominalAnnualInterest = it },
+            label = stringResource(Res.string.feature_savings_nominal),
+            error = null,
+            keyboardType = KeyboardType.Number,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosOutlinedTextField(
+            value = savingProductsTemplate.mSavingProductsTemplate.interestCalculationType?.value.toString(),
+            onValueChange = { interestCalculatedUsing = it },
+            label = stringResource(Res.string.feature_savings_interest_calc),
+            error = null,
+            readOnly = true,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosOutlinedTextField(
+            value = savingProductsTemplate.mSavingProductsTemplate.interestCompoundingPeriodType?.value.toString(),
+            onValueChange = { },
+            label = stringResource(Res.string.feature_savings_interest_comp),
+            error = null,
+            readOnly = true,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosOutlinedTextField(
+            value = savingProductsTemplate.mSavingProductsTemplate.interestPostingPeriodType?.value.toString(),
+            onValueChange = { interestPostingPeriod = it },
+            label = stringResource(Res.string.feature_savings_interest_p_period),
+            error = null,
+            readOnly = true,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        MifosOutlinedTextField(
+            value = savingProductsTemplate.mSavingProductsTemplate.interestCalculationDaysInYearType?.value.toString(),
+            onValueChange = { },
+            label = stringResource(Res.string.feature_savings_days_in_year),
+            error = null,
+            readOnly = true,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = enforceMinimumBalance,
+                onCheckedChange = { enforceMinimumBalance = !enforceMinimumBalance },
+            )
+
+            Text(text = stringResource(Res.string.feature_savings_min_required_balance))
+        }
+
+        AnimatedVisibility(
+            visible = enforceMinimumBalance,
+            enter = slideInVertically {
+                with(density) { -40.dp.roundToPx() }
+            } + expandVertically(
+                expandFrom = Alignment.Top,
+            ) + fadeIn(
+                initialAlpha = 0.3f,
+            ),
+            exit = slideOutVertically() + shrinkVertically() + fadeOut(),
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            MifosOutlinedTextField(
+                value = minimumRequiredBalance,
+                onValueChange = { minimumRequiredBalance = it },
+                label = stringResource(Res.string.feature_savings_min_required_balance),
+                error = null,
+                keyboardType = KeyboardType.Number,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = overDraftAllowed,
+                onCheckedChange = { overDraftAllowed = !overDraftAllowed },
+            )
+
+            Text(text = stringResource(Res.string.feature_savings_overdraft_allowed))
+        }
+
+        AnimatedVisibility(
+            visible = overDraftAllowed,
+            enter = slideInVertically {
+                with(density) { -40.dp.roundToPx() }
+            } + expandVertically(
+                expandFrom = Alignment.Top,
+            ) + fadeIn(
+                initialAlpha = 0.3f,
+            ),
+            exit = slideOutVertically() + shrinkVertically() + fadeOut(),
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                MifosOutlinedTextField(
+                    value = maximumOverdraftAmount,
+                    onValueChange = { maximumOverdraftAmount = it },
+                    label = stringResource(Res.string.feature_savings_maxoverdraft),
+                    error = null,
+                    keyboardType = KeyboardType.Number,
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                MifosOutlinedTextField(
+                    value = nominalAnnualInterestOverdraft,
+                    onValueChange = { nominalAnnualInterestOverdraft = it },
+                    label = stringResource(Res.string.feature_savings_nominal_overdraft),
+                    error = null,
+                    keyboardType = KeyboardType.Number,
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                MifosOutlinedTextField(
+                    value = minimumOverdraftAmount,
+                    onValueChange = { minimumOverdraftAmount = it },
+                    label = stringResource(Res.string.feature_savings_min_overdraft),
+                    error = null,
+                    keyboardType = KeyboardType.Number,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(44.dp)
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(),
+            onClick = {
+//                if (Network.isOnline(context)) {
+                val savingsPayload = SavingsPayload()
+
+                savingsPayload.externalId = externalId
+                savingsPayload.locale = "en"
+                savingsPayload.submittedOnDate = getDateFormatWithSpaceFromLong(submittedOnDate)
+                savingsPayload.dateFormat = "dd MMMM yyyy"
+                if (isGroupAccount) {
+                    savingsPayload.groupId = groupId
+                } else {
+                    savingsPayload.clientId = clientId
+                }
+                savingsPayload.productId = selectedSavingsProductID
+                savingsPayload.fieldOfficerId = fieldOfficerId
+                savingsPayload.nominalAnnualInterestRate = nominalAnnualInterest
+                savingsPayload.allowOverdraft = overDraftAllowed
+                savingsPayload.nominalAnnualInterestRateOverdraft =
+                    nominalAnnualInterestOverdraft
+                savingsPayload.overdraftLimit = maximumOverdraftAmount
+                savingsPayload.minOverdraftForInterestCalculation = minimumOverdraftAmount
+                savingsPayload.enforceMinRequiredBalance = enforceMinimumBalance
+                savingsPayload.minRequiredOpeningBalance = minimumRequiredBalance
+
+                createSavingsAccount.invoke(savingsPayload)
+            },
+        ) {
+            Text(text = stringResource(Res.string.feature_savings_submit))
+        }
+    }
+}
+*/
+
+/*
+class SavingsAccountScreenPreviewProvider : PreviewParameterProvider<SavingAccountUiState> {
+    override val values: Sequence<SavingAccountUiState>
+        get() = sequenceOf(
+            SavingAccountUiState.ShowProgress,
+            SavingAccountUiState.LoadAllSavings(
+                SavingProductsAndTemplate(
+                    mProductSavings = listOf(
+                        ProductSavings(
+                            id = 0,
+                            name = "Product",
+                        ),
+                    ),
+                    mSavingProductsTemplate = SavingProductsTemplate(),
+                ),
+            ),
+            SavingAccountUiState.ShowFetchingErrorString("Failed to fetch"),
+            SavingAccountUiState.ShowSavingsAccountCreatedSuccessfully(Savings()),
+            SavingAccountUiState.ShowFetchingError(Res.string.feature_savings_failed_to_fetch_savings_template),
+        )
+}
+*/
+
+/*
+@Composable
+@Preview
+private fun PreviewSavingsAccountScreen(
+    @PreviewParameter(SavingsAccountScreenPreviewProvider::class) savingAccountUiState: SavingAccountUiState,
+) {
+    SavingsAccountScreen(
+        uiState = savingAccountUiState,
+        savingProductsTemplate = SavingProductsTemplate(),
+        onSavingsProductSelected = { },
+        navigateBack = { },
+        onRetry = { },
+        fetchTemplate = { },
+        isGroupAccount = true,
+        clientId = 0,
+        groupId = 0,
+    ) {
+    }
+}
+*/

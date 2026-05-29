@@ -13,13 +13,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import cmp.navigation.authenticated.NavigationItem
@@ -48,6 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.mifos.navigation.generated.resources.powered_by
 import org.mifos.navigation.generated.resources.topbarlogo
 
+/*
 @Composable
 fun MifosBottomBar(
     navigationItems: List<NavigationItem>,
@@ -77,13 +83,84 @@ fun MifosBottomBar(
     }
 }
 
+*/
+
+@Composable
+fun MifosBottomBar(
+    navigationItems: List<NavigationItem>,
+    selectedItem: NavigationItem?,
+    onClick: (NavigationItem) -> Unit,
+    modifier: Modifier = Modifier,
+    windowInsets: WindowInsets = BottomAppBarDefaults.windowInsets,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(AppColors.customWhite)
+            .navigationBarsPadding(), // Add this — pushes above system nav bar
+    ) {
+        BottomAppBar(
+            //  Override windowInsets to WindowInsets(0)
+            // since we handle insets manually above
+            windowInsets = WindowInsets(0),
+            modifier = Modifier.fillMaxWidth(),
+            tonalElevation = 0.dp,
+            containerColor = AppColors.customWhite,
+        ) {
+            navigationItems.forEach { navigationItem ->
+                MifosNavigationBarItem(
+                    contentDescriptionRes = navigationItem.contentDescriptionRes,
+                    selectedIconRes = navigationItem.iconResSelected,
+                    unselectedIconRes = navigationItem.iconRes,
+                    label = navigationItem.labelRes,
+                    isSelected = selectedItem == navigationItem,
+                    onClick = { onClick(navigationItem) },
+                    modifier = Modifier.testTag(tag = navigationItem.testTag),
+                )
+            }
+        }
+
+        //  "Powered By Mifos" text — now inside Column
+        // above navigationBarsPadding — never cut
+        /*Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(org.mifos.navigation.generated.resources.Res.string.powered_by) + " ",
+                style = MifosTypography.tag,
+                color = MaterialTheme.colorScheme.primary,
+            )
+
+            Image(
+                painter = painterResource(org.mifos.navigation.generated.resources.Res.drawable.topbarlogo),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(
+                    MaterialTheme.colorScheme.primary,
+                    blendMode = BlendMode.SrcIn,
+                ),
+                modifier = Modifier.size(DesignToken.sizes.iconMiny),
+            )
+
+            Text(
+                text = " " + stringResource(Res.string.core_designsystem_app_title),
+                style = MifosTypography.tag,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }*/
+    }
+}
+
 @Composable
 fun MifosBottomBar(
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = BottomAppBarDefaults.windowInsets,
 ) {
     Box(
-        modifier = Modifier.dropShadow(
+        modifier = Modifier
+        .navigationBarsPadding() //  Add this — pushes above system nav bar
+        .dropShadow(
             shape = DesignToken.shapes.bottomSheet,
             shadow = Shadow(
                 radius = 10.dp,
@@ -94,20 +171,20 @@ fun MifosBottomBar(
         ),
     ) {
         BottomAppBar(
-            windowInsets = windowInsets,
-            modifier = modifier.fillMaxWidth().height(DesignToken.sizes.bottomAppBarHeight)
+            windowInsets = WindowInsets(0),
+            modifier = modifier.fillMaxWidth().height(30.dp)  //height(DesignToken.sizes.bottomAppBarHeight)
                 .clip(
                     DesignToken.shapes.bottomSheet,
                 ),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
             Box(
-                modifier.fillMaxSize().padding(DesignToken.padding.small),
+                modifier.fillMaxWidth().wrapContentHeight().padding(DesignToken.padding.small),
             ) {
                 Row(
-                    modifier = modifier.fillMaxWidth(),
+                    modifier = modifier.fillMaxWidth().fillMaxHeight(),
                     horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(org.mifos.navigation.generated.resources.Res.string.powered_by) + " ",

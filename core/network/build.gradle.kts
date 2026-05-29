@@ -17,7 +17,7 @@ plugins {
 }
 
 android {
-    namespace = "com.mifos.core.network"
+    namespace = "com.mifos.core.network" // Android Name Space only.
 
     testOptions {
         unitTests {
@@ -26,16 +26,18 @@ android {
     }
 
     defaultConfig {
+        /* BuildConfig is an Android-only concept.
+            iOS cannot access BuildConfig.BASE_URL*/
 
         buildConfigField(
             "String",
             "BASE_URL",
-            "\"http://192.168.10.88:8443/fineract-provider/api/v1/\""
+            "\"http://192.168.10.70:8443/fineract-provider/api/v1/\""  // 10.57 // 43.233
         )
     }
-
+    // http://192.168.10.88:8443
     buildFeatures {
-        buildConfig = true
+        buildConfig = true   //  Android build Config Class Generation Only.
     }
 
 }
@@ -62,6 +64,13 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.koin.android)
+            implementation("io.ktor:ktor-client-core:2.3.7")
+            implementation("io.ktor:ktor-client-android:2.3.7")
+            implementation("io.ktor:ktor-client-content-negotiation:2.3.7")
+            implementation("io.ktor:ktor-client-logging:2.3.7")
+            implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.7")
+            //implementation("de.jensklingenberg.ktorfit:ktorfit-converters-kotlinx-serialization:1.7.0")
+
         }
         nativeMain.dependencies {
             implementation(libs.ktor.client.darwin)

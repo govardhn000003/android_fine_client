@@ -101,6 +101,7 @@ internal fun SearchBox(
                     colors = AssistChipDefaults.assistChipColors().copy(
                         leadingIconContentColor = MaterialTheme.colorScheme.tertiary,
                     ),
+                    interactionSource = null
                 )
             }
 

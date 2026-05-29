@@ -23,4 +23,10 @@ sealed class DocumentDialogUiState {
 
     data object ShowDocumentUpdatedSuccessfully :
         DocumentDialogUiState()
+
+    // Success
+    /*data object Success :
+        DocumentDialogUiState()
+*/
+
 }

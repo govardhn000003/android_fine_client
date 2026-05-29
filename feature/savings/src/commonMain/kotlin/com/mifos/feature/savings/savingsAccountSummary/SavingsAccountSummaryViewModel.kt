@@ -14,10 +14,13 @@ import androidclient.feature.savings.generated.resources.feature_savings_failed_
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import co.touchlab.kermit.Logger
 import com.mifos.core.common.utils.Constants
 import com.mifos.core.common.utils.DataState
 import com.mifos.core.data.repository.SavingsAccountSummaryRepository
+import com.mifos.feature.savings.savingsAccountv2.SavingsSummaryRoute
+import com.mifos.room.entities.accounts.savings.SavingAccountDepositTypeEntity
 import com.mifos.room.entities.accounts.savings.SavingsAccountWithAssociationsEntity
 import com.mifos.room.entities.accounts.savings.SavingsSummaryData
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,13 +38,59 @@ class SavingsAccountSummaryViewModel(
 ) : ViewModel() {
 
     private val arg = savedStateHandle.getStateFlow(key = "arg", initialValue = "")
+    /* This is JSON Parsing.
     val savingsNavigationData: SavingsSummaryData =
         Json.decodeFromString<SavingsSummaryData>(arg.value)
+*/
+    // Clean typed route — exactly like AddEkycRoute pattern, no JSON parsing
+    private val route = savedStateHandle.toRoute<SavingsSummaryRoute>()
+
+    val savingsAccountId: Int = route.savingsAccountId
+
+    // Reconstruct entity — endpoint/isRecurring/serverType
+    // are all derived from id automatically via the enum
+    val savingsAccountType: SavingAccountDepositTypeEntity = SavingAccountDepositTypeEntity(
+        id = route.savingsAccountTypeId,
+        code = route.savingsAccountTypeCode,
+        value = route.savingsAccountTypeValue,
+    )
+
 
     private val _savingsAccountSummaryUiState =
         MutableStateFlow<SavingsAccountSummaryUiState>(SavingsAccountSummaryUiState.ShowProgressbar)
     val savingsAccountSummaryUiState: StateFlow<SavingsAccountSummaryUiState> get() = _savingsAccountSummaryUiState.asStateFlow()
 
+    fun loadSavingAccount(type: String?, accountId: Int) {
+        viewModelScope.launch {
+            if (type != null) {
+                repository.getSavingsAccount(
+                    type,
+                    accountId,
+                    Constants.TRANSACTIONS,
+                ).collect { dataState ->
+                    when (dataState) {
+                        is DataState.Error -> {
+                            Logger.e("Error: ${dataState.message}")
+                            _savingsAccountSummaryUiState.value =
+                                SavingsAccountSummaryUiState.ShowFetchingError(
+                                    Res.string.feature_savings_failed_to_fetch_savingsaccount
+                                )
+                        }
+                        DataState.Loading ->
+                            _savingsAccountSummaryUiState.value =
+                                SavingsAccountSummaryUiState.ShowProgressbar
+                        is DataState.Success ->
+                            _savingsAccountSummaryUiState.value =
+                                SavingsAccountSummaryUiState.ShowSavingAccount(
+                                    dataState.data ?: SavingsAccountWithAssociationsEntity()
+                                )
+                    }
+                }
+            }
+        }
+    }
+
+/*
     fun loadSavingAccount(type: String?, accountId: Int) {
         viewModelScope.launch {
             if (type != null) {
@@ -71,4 +120,5 @@ class SavingsAccountSummaryViewModel(
             }
         }
     }
+*/
 }

@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>$(PRODUCT_NAME) camera description.</string>
+	<string>$(PRODUCT_NAME) This app requires camera access to capture images. </string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>$(PRODUCT_NAME)photos description.</string>
+    <string>$(PRODUCT_NAME)This app requires photo library access to select images.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,7 +33,6 @@
     	<key>UIApplicationSupportsMultipleScenes</key>
     	<false/>
     </dict>
-	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>

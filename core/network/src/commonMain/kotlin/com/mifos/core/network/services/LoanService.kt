@@ -46,19 +46,35 @@ interface LoanService {
 
     //  Mandatory Fields
     //  1. String approvedOnDate
-    @POST(APIEndPoint.LOANS + "/{loanId}?command=approve")
+    /*@POST(APIEndPoint.LOANS + "/{loanId}?command=approve")
     fun approveLoanApplication(
         @Path("loanId") loanId: Int,
         @Body loanApproval: LoanApproval?,
     ): Flow<GenericResponse>
+*/
+    // Above is wrong, Returning Directly from Retrofit interface method will cause Run-time Crash, Because Retrofit doesn't know How to handle Return-Type.
+    // ✅ CORRECT ,
+    @POST(APIEndPoint.LOANS + "/{loanId}?command=approve")
+    suspend fun approveLoanApplication(
+        @Path("loanId") loanId: Int,
+        @Body loanApproval: LoanApproval?,
+    ): GenericResponse
 
     //  Mandatory Fields
     //  String actualDisbursementDate
-    @POST(APIEndPoint.LOANS + "/{loanId}/?command=disburse")
+    /*@POST(APIEndPoint.LOANS + "/{loanId}/?command=disburse")
     fun disburseLoan(
         @Path("loanId") loanId: Int,
         @Body loanDisbursement: LoanDisbursement?,
     ): Flow<GenericResponse>
+*/
+    // ✅ AFTER
+    @POST(APIEndPoint.LOANS + "/{loanId}")
+    suspend fun disburseLoan(
+        @Path("loanId") loanId: Int,
+        @Query("command") command: String,
+        @Body loanDisbursement: LoanDisbursement?,
+    ): GenericResponse
 
     @POST(APIEndPoint.LOANS + "/{loanId}/transactions?command=repayment")
     suspend fun submitPayment(

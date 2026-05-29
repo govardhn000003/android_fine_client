@@ -22,7 +22,8 @@ import kotlinx.serialization.Serializable
 data class RoleData(
 
     val id: Long? = null,
-
     val name: String? = null,
+    val description: String? = null,
+    val disabled: Boolean? = null
 
 )

@@ -23,6 +23,7 @@ interface UserPreferencesRepository {
     val userData: Flow<User>
     val settingsInfo: Flow<AppSettings>
     val token: String?
+    val twoFactorToken: String? // Added.
     val instanceUrl: String
     val appTheme: StateFlow<DarkThemeConfig>
     val getServerConfig: StateFlow<ServerConfig>
@@ -33,7 +34,7 @@ interface UserPreferencesRepository {
 
     suspend fun logOut(): Unit
 
-    suspend fun updateServerConfig(serverConfig: ServerConfig): DataState<Unit>
+    suspend fun updateServerConfig(serverConfig: ServerConfig?): DataState<Unit>
 
     suspend fun updateUserInfo(user: UserData): DataState<Unit>
 

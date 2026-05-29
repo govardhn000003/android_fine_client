@@ -13,6 +13,7 @@ import com.mifos.core.model.utils.Parcelable
 import com.mifos.core.model.utils.Parcelize
 import com.mifos.room.utils.Entity
 import com.mifos.room.utils.PrimaryKey
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Entity(
@@ -23,11 +24,13 @@ import kotlinx.serialization.Serializable
     ignoredColumns = [],
     tableName = "LoanAccountLoanType",
 )
+
 @Serializable
 @Parcelize
 data class LoanTypeEntity(
     @PrimaryKey(autoGenerate = true)
-    val id: Int? = null,
-    val code: String? = null,
-    val value: String? = null,
+    @SerialName("id")
+    val id: Int? = null,                          // Added
+    @SerialName("code") val code: String? = null,
+    @SerialName("value") val value: String? = null,
 ) : Parcelable

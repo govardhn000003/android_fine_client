@@ -35,6 +35,7 @@ import com.mifos.room.entities.accounts.savings.SavingsAccountStatusEntity
 object GetClientsClientIdAccountMapper :
     AbstractMapper<GetClientsClientIdAccountsResponse, ClientAccounts>() {
 
+        // Maps the Client Accounts response to the "LoanAccountEntity".
     override fun mapFromEntity(entity: GetClientsClientIdAccountsResponse): ClientAccounts {
         return ClientAccounts(
             savingsAccounts = entity.savingsAccounts?.map {
@@ -85,11 +86,16 @@ object GetClientsClientIdAccountMapper :
                     externalId = it.externalId ?: "",
                     productId = it.productId?.toInt(),
                     productName = it.productName,
+                    inArrears = it.inArrears,
+                    currency = it.currency,
+                    originalLoan = it.originalLoan,  // ✅ flows to UI
+                    loanBalance = it.loanBalance,    // ✅ flows to UI
+                    amountPaid = it.amountPaid,      // ✅ flows to UI
                     status = it.status?.let { status ->
                         com.mifos.room.entities.accounts.loans.LoanStatusEntity(
                             id = status.id?.toInt(),
                             code = status.code,
-                            value = status.description,
+                            value = status.value,
                             pendingApproval = status.pendingApproval,
                             waitingForDisbursal = status.waitingForDisbursal,
                             active = status.active,
@@ -104,7 +110,7 @@ object GetClientsClientIdAccountMapper :
                         LoanTypeEntity(
                             id = loanType.id?.toInt(),
                             code = loanType.code,
-                            value = loanType.description,
+                            value = loanType.value,
                         )
                     },
                     loanCycle = it.loanCycle,
@@ -178,7 +184,7 @@ object GetClientsClientIdAccountMapper :
                     status = GetClientsLoanAccountsStatus(
                         id = it.status?.id?.toLong(),
                         code = it.status?.code,
-                        description = it.status?.value,
+                        value = it.status?.value,
                         pendingApproval = it.status?.pendingApproval,
                         waitingForDisbursal = it.status?.waitingForDisbursal,
                         active = it.status?.active,
@@ -189,9 +195,9 @@ object GetClientsClientIdAccountMapper :
                         overpaid = it.status?.overpaid,
                     ),
                     loanType = GetClientsLoanAccountsType(
-                        id = it.loanType?.id?.toLong(),
+                        id = it.loanType?.id?.toInt(),
                         code = it.loanType?.code,
-                        description = it.loanType?.value,
+                        value = it.loanType?.value,
                     ),
                     loanCycle = it.loanCycle,
                 )

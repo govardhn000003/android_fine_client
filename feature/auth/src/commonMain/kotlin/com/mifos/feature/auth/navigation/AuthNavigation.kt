@@ -11,6 +11,7 @@ package com.mifos.feature.auth.navigation
 
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import com.mifos.feature.auth.login.LoginScreen
@@ -35,4 +36,10 @@ fun NavGraphBuilder.authNavGraph(
 
 fun NavController.navigateToLogin() {
     this.navigate(LoginRoute)
+} // This is method overloading
+
+fun NavController.navigateToLogin(
+    navOptions: NavOptions
+) {
+    navigate(LoginRoute, navOptions)
 }

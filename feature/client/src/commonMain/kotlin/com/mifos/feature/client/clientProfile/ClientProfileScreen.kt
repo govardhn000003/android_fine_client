@@ -27,9 +27,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.mifos.core.designsystem.component.MifosScaffold
@@ -43,7 +50,8 @@ import com.mifos.core.ui.util.EventsEffect
 import com.mifos.core.ui.util.TextUtil
 import com.mifos.feature.client.clientProfile.components.ClientProfileActionItem
 import com.mifos.feature.client.clientProfile.components.ProfileCard
-import com.mifos.feature.client.clientProfile.components.clientsActionItems
+import com.mifos.feature.client.clientProfile.components.buildActionItems
+//import com.mifos.feature.client.clientProfile.components.clientsActionItems
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -60,8 +68,56 @@ internal fun ClientProfileScreen(
     modifier: Modifier = Modifier,
     viewModel: ClientProfileViewModel = koinViewModel(),
     pinpointLocation: (Int) -> Unit,
+    addEKyc: (Int) -> Unit,
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+
+    val savedStateHandle = navController.currentBackStackEntry?.savedStateHandle
+
+    val ekycSuccess = savedStateHandle
+        ?.getStateFlow("EKYC_SUCCESS", false)
+        ?.collectAsState()
+
+        // For Updated Image Data Setting, uses "savedStateHandle".
+    val updatedImageFlow = savedStateHandle
+        ?.getStateFlow<ByteArray?>("updated_image", null)
+
+    val updatedImage by updatedImageFlow
+        ?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(null) }
+
+    val finalImageState = state.copy(
+        profileImage = updatedImage ?: state.profileImage
+    )
+
+    LaunchedEffect(ekycSuccess?.value) {
+        if (ekycSuccess?.value == true) {
+            viewModel.trySendAction(ClientProfileAction.RefreshClientDetails)
+            savedStateHandle["EKYC_SUCCESS"] = false
+        }
+    }
+
+/*
+    LaunchedEffect(viewModel.refreshTrigger) {
+        viewModel.trySendAction(ClientProfileAction.OnRetry)
+    }
+*/
+
+    // ADD THIS — re-fetch client details every time screen comes back into focus
+    /*val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.trySendAction(ClientProfileAction.OnRetry)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+*/
+
 
     EventsEffect(viewModel.eventFlow) { event ->
         when (event) {
@@ -74,6 +130,7 @@ internal fun ClientProfileScreen(
                     ClientProfileActionItem.Address -> {
                         viewAddress(state.client?.id ?: -1)
                     }
+
                     ClientProfileActionItem.Documents -> {
                         documents(state.client?.id ?: -1)
                     }
@@ -95,6 +152,10 @@ internal fun ClientProfileScreen(
                     ClientProfileActionItem.PinpointLocation -> {
                         pinpointLocation(state.client?.id ?: -1)
                     }
+                    // Selected Client Id passed Here to the "AddE-KycScreen"
+                    ClientProfileActionItem.EKyc -> {
+                        addEKyc(state.client?.id ?: -1)
+                    }
                 }
             }
 
@@ -106,7 +167,7 @@ internal fun ClientProfileScreen(
 
     ClientProfileScaffold(
         modifier = modifier,
-        state = state,
+        state = finalImageState,
         onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
         navController = navController,
     )
@@ -153,6 +214,7 @@ private fun ClientProfileScaffold(
                         style = MifosTypography.labelLargeEmphasized,
                     )
                     Spacer(Modifier.height(DesignToken.padding.medium))
+
                     ProfileCard(
                         image = state.profileImage,
                         name = state.client?.displayName ?: stringResource(Res.string.name_na),
@@ -165,13 +227,21 @@ private fun ClientProfileScaffold(
                             )
                         },
                     )
+
                     Spacer(Modifier.height(DesignToken.padding.large))
                     Text(
                         text = stringResource(Res.string.client_profile_actions),
                         style = MifosTypography.labelLargeEmphasized,
                     )
+
                     Spacer(Modifier.height(DesignToken.padding.medium))
-                    clientsActionItems.forEach {
+                    val actionItems = remember(state.showAddEKYC) {
+                        buildActionItems(state.showAddEKYC)
+                    }
+
+                    // clientsActionItems.forEach {
+                    actionItems.forEach {
+
                         MifosRowCard(
                             title = stringResource(it.title),
                             imageVector = it.icon,

@@ -18,6 +18,7 @@ import androidclient.feature.center.generated.resources.feature_center_no_group_
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,13 +60,15 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun GroupListScreen(
     onBackPressed: () -> Unit,
-    loadClientsOfGroup: (List<ClientEntity>) -> Unit,
+    navigateToGroupDetailsScreen: (groupId: Int) -> Unit,
+    //loadClientsOfGroup: (List<ClientEntity>) -> Unit,
     viewModel: GroupListViewModel = koinViewModel(),
 ) {
     val state by viewModel.groupListUiState.collectAsStateWithLifecycle()
     val groupAssociationState by viewModel.groupAssociationState.collectAsStateWithLifecycle()
     var groupClicked by remember { mutableStateOf(false) }
 
+/*
     LaunchedEffect(key1 = groupAssociationState) {
         groupAssociationState?.let {
             if (groupClicked) {
@@ -73,6 +76,7 @@ internal fun GroupListScreen(
             }
         }
     }
+*/
 
     LaunchedEffect(key1 = Unit) {
         viewModel.loadGroupByCenter()
@@ -81,9 +85,10 @@ internal fun GroupListScreen(
     GroupListScreen(
         state = state,
         onBackPressed = onBackPressed,
-        onGroupClick = {
+        onGroupClick = {groupId ->
             groupClicked = true
-            viewModel.loadGroups(it)
+            navigateToGroupDetailsScreen(groupId)  //  Simply navigate with groupId
+            //viewModel.loadGroups(groupId)
         },
         onRetry = {
             viewModel.loadGroupByCenter()
@@ -136,7 +141,11 @@ private fun GroupListContent(
     centerWithAssociations: CenterWithAssociations,
     onGroupClick: (Int) -> Unit,
 ) {
-    LazyColumn {
+    LazyColumn( contentPadding = PaddingValues(
+        horizontal = 16.dp,
+        vertical = 8.dp,
+    ),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(centerWithAssociations.groupMembers) { group ->
             GroupItem(group = group, onGroupClick = onGroupClick)
         }
@@ -150,6 +159,7 @@ private fun GroupItem(
 ) {
     MifosCard(
         modifier = Modifier
+            .padding()
             .fillMaxWidth(),
         shape = RoundedCornerShape(0.dp),
         onClick = { group.id?.let { onGroupClick(it) } },

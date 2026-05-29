@@ -228,6 +228,7 @@ private fun GenerateCollectionSheetContent(
     modifier: Modifier = Modifier,
     submitCollectionSheet: (Int, CollectionSheetPayload) -> Unit,
 ) {
+
     var selectedOffice by remember { mutableStateOf("") }
     var selectedOfficeId by remember { mutableIntStateOf(0) }
     var selectedStaff by remember { mutableStateOf("") }
@@ -256,6 +257,10 @@ private fun GenerateCollectionSheetContent(
     )
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var isProductiveResponse by rememberSaveable { mutableStateOf(false) }
+
+    /*var hasGeneratedCollectionSheet by rememberSaveable { mutableStateOf(false) }
+    var showFillNowDialog by rememberSaveable { mutableStateOf(false) }
+*/
 
     LaunchedEffect(centerDetailsState) {
         centerDetailsState?.let {

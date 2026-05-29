@@ -76,7 +76,7 @@ class PinPointClientViewModel(
             }
         }
     }
-
+        // Adding Pin point Location.
     fun addClientPinpointLocation(clientId: Int, addressRequest: ClientAddressRequest) =
         viewModelScope.launch {
             addClientPinpointLocationUseCase(clientId, addressRequest).collect { result ->

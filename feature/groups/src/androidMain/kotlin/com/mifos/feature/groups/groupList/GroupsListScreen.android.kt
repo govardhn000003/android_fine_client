@@ -53,6 +53,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -67,6 +69,8 @@ import com.mifos.core.ui.components.SelectionModeTopAppBar
 import com.mifos.feature.groups.syncGroupDialog.SyncGroupDialogScreen
 import com.mifos.room.entities.group.GroupEntity
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.runtime.LaunchedEffect
+
 
 @Composable
 internal actual fun GroupsListRoute(
@@ -74,9 +78,38 @@ internal actual fun GroupsListRoute(
     onAddGroupClick: () -> Unit,
     onGroupClick: (Int) -> Unit,
     viewModel: GroupsListViewModel,
+    navController: NavController,   //  ADD THIS
+    onRefresh: () -> Unit,         //  matches expect exactly
 ) {
-    val data = viewModel.data.collectAsLazyPagingItems()
+    val lazyPagingItems = viewModel.data.collectAsLazyPagingItems()
     val lazyListState = rememberLazyListState()
+
+    // 👇 this auto becomes false when API completes — no manual reset needed
+    val isRefreshing = lazyPagingItems.loadState.refresh is LoadState.Loading
+
+    //  Trigger refresh when lambda is called (from NavGraph)
+    LaunchedEffect(Unit) {
+        onRefresh()
+    }
+    // ✅ THIS IS THE FIX
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+
+/*
+    LaunchedEffect(currentBackStackEntry) {
+
+        currentBackStackEntry?.savedStateHandle
+            ?.getStateFlow("GROUP_UPDATED", false)
+            ?.collect { updated ->
+
+                if (updated) {
+                    //  REFRESH GROUP LIST
+                    lazyPagingItems.refresh()
+                    // 🔥 RESET FLAG
+                    currentBackStackEntry!!.savedStateHandle["GROUP_UPDATED"] = false
+                }
+            }
+    }
+*/
 
     val selectedItems = remember {
         mutableStateListOf<GroupEntity>()
@@ -94,7 +127,8 @@ internal actual fun GroupsListRoute(
             .padding(paddingValues),
         lazyListState = lazyListState,
         selectedItems = selectedItems,
-        data = data,
+        data = lazyPagingItems,
+        isRefreshing = isRefreshing, // 👈 pass it here
         onAddGroupClick = onAddGroupClick,
         onGroupClick = onGroupClick,
         onSelectItem = {
@@ -127,11 +161,14 @@ fun GroupsListScreen(
     val pullRefreshState = rememberPullToRefreshState()
 
     var syncGroups by rememberSaveable { mutableStateOf(false) }
+
     if (syncGroups) {
         SyncGroupDialogScreen(
             dismiss = { syncGroups = false },
             hide = {
                 // TODO implement hide
+                syncGroups = false  //  hide the dialog
+                data.refresh()      //  refresh the list after sync completes
             },
         )
     }
@@ -185,7 +222,7 @@ fun GroupsListScreen(
                     contentDescription = "SwipeRefresh::GroupList"
                 },
                 state = pullRefreshState,
-                isRefreshing = isRefreshing,
+                isRefreshing = isRefreshing,// Now properly driven by loadState
                 onRefresh = { data.refresh() },
             ) {
                 LazyColumn(
@@ -194,8 +231,10 @@ fun GroupsListScreen(
                     state = lazyListState,
                     verticalArrangement = if (data.itemCount < 1) Arrangement.Center else Arrangement.Top,
                 ) {
-                    refreshState(data)
-
+                    // Is active to avoid showing both the spinner AND the progress indicator
+                    if (!isRefreshing) {
+                        refreshState(data)
+                    }
                     successState(
                         pagingItems = data,
                         isInSelectionMode = selectedItems.isNotEmpty(),

@@ -12,6 +12,8 @@ package com.mifos.core.data.repository
 import androidx.paging.PagingData
 import com.mifos.core.common.utils.DataState
 import com.mifos.core.common.utils.Page
+import com.mifos.core.network.datamanager.DataManagerGroups.UpdateGroupRequest
+import com.mifos.core.network.model.GroupClientsResponse
 import com.mifos.room.entities.client.ClientEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -23,4 +25,20 @@ interface ClientListRepository {
     fun getAllClients(): Flow<PagingData<ClientEntity>>
 
     fun allDatabaseClients(): Flow<DataState<Page<ClientEntity>>>
+
+    suspend fun getGroupClients(groupId: Int): GroupClientsResponse//List<ClientEntity>
+
+    suspend fun searchClients(query: String): List<ClientEntity>
+
+    suspend fun addClientToGroup(groupId: Int, clientId: Int)
+
+    // Edit Group basic Info.
+    suspend fun updateGroup(
+        groupId: Int,
+        request: UpdateGroupRequest
+    )
+
+    //fun getGroupClients(groupId: Int): Flow<PagingData<ClientEntity>>
+    //suspend fun submitEkyc(documentName: String, filePath: String): Boolean
+
 }

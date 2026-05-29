@@ -29,13 +29,20 @@ import com.mifos.feature.loan.loanRepaymentSchedule.navigateToLoanRepaymentSched
 import com.mifos.feature.loan.loanTransaction.loanTransactionScreen
 import com.mifos.feature.loan.loanTransaction.navigateToLoanTransactionScreen
 import com.mifos.feature.loan.newLoanAccount.newLoanAccountDestination
+import com.mifos.room.entities.accounts.loans.LoanApprovalData
 import com.mifos.room.entities.accounts.loans.LoanWithAssociationsEntity
+import io.ktor.http.decodeURLPart
+import kotlinx.serialization.json.Json
 
 fun NavGraphBuilder.loanDestination(
     navController: NavController,
     onDocumentsClicked: (Int, String) -> Unit,
-    onMoreInfoClicked: (String, Int) -> Unit,
+    onMoreInfoClicked: (String, Int) -> Unit
 ) {
+     // Registers the LoanAccountSummary in the Nav-Graph.
+        // Connects the UI-Events to the Navigation Actions.
+    // Here, we are passing Navigation Lamda's Instead of Navigation Directly.(L.A.summary don't know about Navigation.)
+
     loanAccountSummary(
         onBackPressed = navController::popBackStack,
         onMoreInfoClicked = onMoreInfoClicked,
@@ -73,25 +80,69 @@ fun NavGraphBuilder.loanDestination(
         navController = navController,
     )
 }
-
+    //JET PACK  Navigation now tries to match the "route-string" AGAINST ALL REGISTERED composable routes.
 fun NavGraphBuilder.loanApprovalScreen(
     onBackPressed: () -> Unit,
 ) {
-    composable(
-        route = LoanScreens.LoanApprovalScreen.route,
+    /*composable(
+        route = LoanScreens.LoanApprovalScreen.route, // Reading the argument.
         arguments = listOf(
             navArgument(name = "arg", builder = { type = NavType.StringType }),
         ),
     ) {
+        // Navigation doesn't Serialise for you, We must manually Decode.
         LoanAccountApprovalScreen(
             navigateBack = onBackPressed,
         )
-    }
+    }*/
+            // This Code USEFUL for "JSON data Encoded" form.
+        /*composable(
+            route = LoanScreens.LoanApprovalScreen.route,
+            arguments = listOf(
+                navArgument("arg") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+
+            val encodedArg = backStackEntry.arguments?.getString("arg")
+                ?: error("LoanApproval arg missing")
+
+            // ✅ Decode back to JSON
+            val json = encodedArg.decodeURLPart()
+
+            val approvalData =
+                Json.decodeFromString<LoanApprovalData>(json)
+
+            LoanAccountApprovalScreen(
+                navigateBack = onBackPressed,
+                approvalData = approvalData
+            )
+        }*/
+
+        composable(
+            route = LoanScreens.LoanApprovalScreen.route,
+            arguments = listOf(
+                navArgument("loanId") { type = NavType.IntType }
+            )
+        ) {
+            LoanAccountApprovalScreen(
+                navigateBack = onBackPressed
+            )
+        }
 }
 
+
+fun NavController.navigateToLoanApprovalScreen(loanId: Int) {
+    navigate(LoanScreens.LoanApprovalScreen.route(loanId))
+}
+
+/*
 fun NavController.navigateToLoanApprovalScreen(
     loanId: Int,
     loanWithAssociations: LoanWithAssociationsEntity,
 ) {
+    // Navigation Call starts
+    // Pushes New Destination on to the "Navigation Back-Stack."
     navigate(LoanScreens.LoanApprovalScreen.argument(loanId, loanWithAssociations))
+
 }
+*/

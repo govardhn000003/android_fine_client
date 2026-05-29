@@ -12,23 +12,51 @@ package com.mifos.feature.client.documentPreviewScreen
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Serializable
-data object DocumentPreviewScreenRoute
+data class DocumentPreviewScreenRoute(val clientId: Int,
+                                      val documentId: Int)
 
 fun NavGraphBuilder.createDocumentPreviewRoute(
     navigateBack: () -> Unit,
     documentRejected: () -> Unit,
 ) {
-    composable<DocumentPreviewScreenRoute> {
+    composable<DocumentPreviewScreenRoute> { backStackEntry ->
+        val route = backStackEntry.toRoute<DocumentPreviewScreenRoute>()
+
+        val viewModel: DocumentPreviewScreenViewModel =
+            koinViewModel(parameters = {
+                parametersOf(route.clientId, route.documentId)
+            })
+
+        DocumentPreviewScreen(
+            navigateBack = navigateBack,
+            documentRejected = documentRejected,
+            viewmodel = viewModel
+        )
+    }
+    /*composable<DocumentPreviewScreenRoute> {
         DocumentPreviewScreen(
             navigateBack = navigateBack,
             documentRejected = documentRejected,
         )
-    }
+    }*/
 }
 
-fun NavController.navigateToDocumentPreviewRoute() {
-    this.navigate(DocumentPreviewScreenRoute)
+fun NavController.navigateToDocumentPreviewRoute(clientId: Int,
+                                                 documentId: Int) {
+    this.navigate(DocumentPreviewScreenRoute(clientId = clientId,
+        documentId = documentId))
+}
+
+// Click From Documents List, Id is Required.
+fun NavController.navigateToDocumentIdPreviewRoute(
+    clientId: Int,
+    documentId: Int
+) {
+    navigate(DocumentPreviewScreenRoute(clientId, documentId))
 }

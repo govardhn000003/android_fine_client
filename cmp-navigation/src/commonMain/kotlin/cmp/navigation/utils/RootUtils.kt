@@ -11,15 +11,20 @@ package cmp.navigation.utils
 
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import kotlin.reflect.KClass
 
 /**
  * Gets the route string for an object.
  */
+    // this as-is (for "data class" object routes)
 @OptIn(InternalSerializationApi::class)
 fun <T : Any> T.toObjectNavigationRoute(): String = this::class.toObjectKClassNavigationRoute()
 
+inline fun <reified T : Any> T.toNavigationRoute(): String {
+    return Json.encodeToString(serializer(), this)
+}
 /**
  * Gets the route string for a [KClass] of an object.
  */

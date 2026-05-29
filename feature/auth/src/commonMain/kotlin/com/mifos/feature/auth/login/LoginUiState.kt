@@ -15,6 +15,7 @@ import org.jetbrains.compose.resources.StringResource
  * Created by Aditya Gupta on 06/08/23.
  */
 
+/*
 sealed class LoginUiState {
 
     data object Empty : LoginUiState()
@@ -25,6 +26,44 @@ sealed class LoginUiState {
 
     data class ShowValidationError(val usernameError: StringResource? = null, val passwordError: StringResource? = null) :
         LoginUiState()
+
+    data object HomeActivityIntent : LoginUiState()
+
+    data object PassCodeActivityIntent : LoginUiState()
+}
+*/
+
+sealed class LoginUiState {
+
+    data object Empty : LoginUiState()
+
+    data object ShowProgress : LoginUiState()
+
+    data class ShowError(
+        val message: StringResource,
+    ) : LoginUiState()
+
+    data class ShowValidationError(
+        val usernameError: StringResource? = null,
+        val passwordError: StringResource? = null,
+    ) : LoginUiState()
+
+    // ✅ NEW — 2FA required, show OTP dialog
+    data class OtpRequired(
+        val baseToken: String,       // base64 token from login response
+        val userEmail: String,       // to show "OTP sent to xxx@gmail.com"
+    ) : LoginUiState()
+
+    // ✅ NEW — OTP sending state
+    data object SendingOtp : LoginUiState()
+
+    // ✅ NEW — OTP validating state
+    data object ValidatingOtp : LoginUiState()
+
+    //  NEW — OTP invalid/expired
+    data class OtpError(
+        val message: String,
+    ) : LoginUiState()
 
     data object HomeActivityIntent : LoginUiState()
 

@@ -67,10 +67,13 @@ import cmp.navigation.components.ScaffoldNavigationData
 import cmp.navigation.navigation.HomeDestinationsScreen
 import cmp.navigation.ui.rememberMifosNavController
 import com.mifos.core.common.utils.Constants
+import com.mifos.core.common.utils.NavKeys
 import com.mifos.core.designsystem.theme.DesignToken
 import com.mifos.core.ui.RootTransitionProviders
+import com.mifos.core.ui.components.LogoutAlertDialog
 import com.mifos.core.ui.util.EventsEffect
 import com.mifos.feature.activate.navigateToActivateRoute
+import com.mifos.feature.auth.navigation.navigateToLogin
 import com.mifos.feature.center.navigation.centerNavGraph
 import com.mifos.feature.center.navigation.navigateCenterDetailsScreenRoute
 import com.mifos.feature.center.navigation.navigateCreateCenterScreenRoute
@@ -80,12 +83,15 @@ import com.mifos.feature.client.navigation.clientNavGraph
 import com.mifos.feature.client.navigation.navigateClientDetailsScreen
 import com.mifos.feature.client.navigation.navigateCreateClientScreen
 import com.mifos.feature.client.navigation.navigateToClientListScreen
+import com.mifos.feature.client.navigation.navigateToGroupClientListScreen
+import com.mifos.feature.dataTable.navigation.dataTableNavGraph
 import com.mifos.feature.dataTable.navigation.navigateDataTableList
 import com.mifos.feature.dataTable.navigation.navigateToDataTable
 import com.mifos.feature.groups.navigation.groupNavGraph
 import com.mifos.feature.groups.navigation.navigateToCreateNewGroupScreen
 import com.mifos.feature.groups.navigation.navigateToGroupDetailsScreen
 import com.mifos.feature.groups.navigation.navigateToGroupListScreen
+import com.mifos.feature.loan.groupLoanAccount.groupLoanScreen
 import com.mifos.feature.loan.groupLoanAccount.navigateToGroupLoanScreen
 import com.mifos.feature.loan.loanAccountSummary.navigateToLoanAccountSummaryScreen
 import com.mifos.feature.note.notes.navigateToNoteScreen
@@ -105,6 +111,7 @@ import org.mifos.navigation.generated.resources.cmp_navigation_mifos
 import org.mifos.navigation.generated.resources.cmp_navigation_no_internet
 import org.mifos.navigation.generated.resources.drawer_profile_header
 import org.mifos.navigation.generated.resources.ic_dp_placeholder
+import org.mifos.navigation.generated.resources.logout
 
 @Composable
 internal fun AuthenticatedNavbarNavigationScreen(
@@ -115,10 +122,44 @@ internal fun AuthenticatedNavbarNavigationScreen(
         name = "AuthenticatedNavbarScreen",
     ),
     viewModel: AuthenticatedNavbarNavigationViewModel = koinViewModel(),
+    onLogout:() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
+        // Login Status.
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    //  ADD HERE (top-level)
+    if (uiState.showLogoutDialog) {
+        LogoutAlertDialog(
+            onConfirm = { viewModel.onLogoutConfirmed() },
+            onDismiss = { viewModel.onLogoutDialogDismiss() }
+        )
+    }
+
+    /*val currentBackStackEntry by navController.currentBackStackEntryAsState()
+
+    LaunchedEffect(currentBackStackEntry) {
+
+        currentBackStackEntry?.savedStateHandle
+            ?.getStateFlow(NavKeys.GROUP_UPDATED, false)
+            ?.collect { updated ->
+
+                if (updated) {
+
+                    //  Trigger navigation to Groups tab (optional UX improvement)
+                    viewModel.trySendAction(AuthenticatedNavBarAction.GroupTabClick)
+
+                    //  Emit event to refresh Groups screen
+                    viewModel.sendEvent(AuthenticatedNavBarEvent.GroupUpdated)
+
+                    //  Reset flag
+                    currentBackStackEntry!!.savedStateHandle[NavKeys.GROUP_UPDATED] = false
+                }
+            }
+    }
+*/
 
     EventsEffect(eventFlow = viewModel.eventFlow) { event ->
         navController.apply {
@@ -132,7 +173,7 @@ internal fun AuthenticatedNavbarNavigationScreen(
 
                 AuthenticatedNavBarEvent.NavigateToClientScreen -> {
                     navigateToTabOrRoot(tabToNavigateTo = event.tab) {
-                        navigateToClientListScreen()
+                        navigateToClientListScreen() // All Clients will Load
                     }
                 }
 
@@ -143,6 +184,16 @@ internal fun AuthenticatedNavbarNavigationScreen(
                 }
                 AuthenticatedNavBarEvent.NavigateToGroupScreen -> {
                     navigateToTabOrRoot(tabToNavigateTo = event.tab) {
+                        navigateToGroupListScreen()
+                    }
+                }
+                AuthenticatedNavBarEvent.LogoutSuccess -> {
+                    // Root navigation → Login
+                    onLogout()
+                }
+
+                AuthenticatedNavBarEvent.GroupUpdated -> {
+                    navigateToTabOrRoot(tabToNavigateTo = AuthenticatedNavBarTabItem.GroupsTab) {
                         navigateToGroupListScreen()
                     }
                 }
@@ -207,6 +258,7 @@ internal fun AuthenticatedNavbarNavigationScreenContent(
         HomeDestinationsScreen.SettingsScreen,
         HomeDestinationsScreen.AboutScreen,
         HomeDestinationsScreen.OfflineSyncScreen,
+        HomeDestinationsScreen.Logout
     )
 
     ModalNavigationDrawer(
@@ -256,11 +308,23 @@ internal fun AuthenticatedNavbarNavigationScreenContent(
                             },
                             selected = index == selectedItemIndex,
                             onClick = {
-                                selectedItemIndex = index
+                                /*selectedItemIndex = index
                                 onDrawerItemClick(navigationDrawerTabs[index].route)
                                 scope.launch {
                                     drawerState.close()
+                                }*/
+                                selectedItemIndex = index
+                                val route = navigationDrawerTabs[index].route
+
+                                if (route == Res.string.logout.toString()) {
+                                    // ACTION, not navigation
+                                    onAction(AuthenticatedNavBarAction.LogoutClick)
+                                } else {
+                                    //  NORMAL NAVIGATION
+                                    onDrawerItemClick(route)
                                 }
+
+                                scope.launch { drawerState.close() }
                             },
                             icon = {
                                 item.icon?.let {
@@ -366,13 +430,25 @@ internal fun AuthenticatedNavbarNavigationScreenContent(
                     addGroupLoanAccount = navController::navigateToGroupLoanScreen,
                     addSavingsAccount = navController::navigateToAddSavingsAccount,
                     loadDocumentList = navigateToDocumentScreen,
-                    loadClientList = navController::navigateToClientListScreen,
+                    loadGroupClientList = navController::navigateToGroupClientListScreen,
                     loadSavingsAccountSummary = navController::navigateToSavingsAccountSummaryScreen,
                     loadGroupDataTables = navController::navigateToDataTable,
                     loadNotes = navController::navigateToNoteScreen,
                     loadLoanAccountSummary = navController::navigateToLoanAccountSummaryScreen,
                     activateGroup = navController::navigateToActivateRoute,
                 )
+
+                dataTableNavGraph(
+                    navController = navController,
+                    clientCreated = { _, _ -> }, //  no-op lambda, not needed in Groups flow,  //  ADD THIS right after groupNavGraph
+                )
+
+                // Register the LoanScreenRoute Here, must add here.
+/*
+                groupLoanScreen(
+                    onBackPressed = navController::popBackStack
+                )
+*/
 
                 clientNavGraph(
                     navController = navController,
@@ -390,6 +466,7 @@ internal fun AuthenticatedNavbarNavigationScreenContent(
                     },
                     hasDatatables = navController::navigateDataTableList,
                 )
+
             }
         }
     }
@@ -399,6 +476,8 @@ private fun NavController.navigateToTabOrRoot(
     tabToNavigateTo: AuthenticatedNavBarTabItem,
     navigate: (NavOptions) -> Unit,
 ) {
+    val LOGOUT_ROUTE = "__LOGOUT__"
+
     if (tabToNavigateTo.startDestinationRoute == currentDestination?.route) {
         // We are at the start destination already, so nothing to do.
         return

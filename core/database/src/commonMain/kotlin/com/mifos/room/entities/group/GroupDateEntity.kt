@@ -30,6 +30,7 @@ import kotlinx.serialization.Serializable
     foreignKeys = [],
     ignoredColumns = [],
 )
+
 data class GroupDateEntity(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(index = true, name = INHERIT_FIELD_NAME, typeAffinity = UNDEFINED, collate = UNSPECIFIED, defaultValue = VALUE_UNSPECIFIED)

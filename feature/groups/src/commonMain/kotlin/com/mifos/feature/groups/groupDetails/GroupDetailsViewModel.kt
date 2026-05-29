@@ -25,6 +25,7 @@ import com.mifos.room.entities.accounts.savings.SavingsAccountEntity
 import com.mifos.room.entities.client.ClientEntity
 import com.mifos.room.entities.group.GroupEntity
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -35,6 +36,13 @@ class GroupDetailsViewModel(
 ) : ViewModel() {
 
     val groupId = savedStateHandle.getStateFlow(key = Constants.GROUP_ID, initialValue = 0)
+        // Moving on "Back" pressed Logic to View-Model.
+    private val _isGroupUpdated = MutableStateFlow(false)
+    val isGroupUpdated: StateFlow<Boolean> = _isGroupUpdated
+
+    fun markGroupUpdated() {
+        _isGroupUpdated.value = true
+    }
 
     private val _groupDetailsUiState =
         MutableStateFlow<GroupDetailsUiState>(GroupDetailsUiState.Loading)

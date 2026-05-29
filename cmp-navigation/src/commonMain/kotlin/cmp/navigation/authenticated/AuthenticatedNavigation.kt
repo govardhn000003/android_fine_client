@@ -40,22 +40,28 @@ internal data object AuthenticatedGraph
 internal fun NavController.navigateToAuthenticatedGraph(navOptions: NavOptions? = null) {
     navigate(route = AuthenticatedGraph, navOptions = navOptions)
 }
-
+    // Home Scree is indirectly wired via nested graphs. Its not a Screen, it is another graph:
 @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
 internal fun NavGraphBuilder.authenticatedGraph(
     navController: NavController,
 ) {
     navigation<AuthenticatedGraph>(
-        startDestination = AuthenticatedNavbar,
+        startDestination = AuthenticatedNavbar,  // AuthenticatedNavbar is Another graph(Graph)
     ) {
         authenticatedNavbarGraph(
+            navController = navController, //  PASS ROOT CONTROLLER
+            navigateToDocumentScreen = navController::navigateToDocumentListScreen,
+        )
+
+        /*authenticatedNavbarGraph(
             onDrawerItemClick = {
+
                 navController.navigate(it) {
                     launchSingleTop = true
                 }
             },
             navigateToDocumentScreen = navController::navigateToDocumentListScreen,
-        )
+        )*/
 
         checkerInboxTaskNavGraph(navController)
 
@@ -81,7 +87,7 @@ internal fun NavGraphBuilder.authenticatedGraph(
         settingsScreen(
             navigateBack = navController::popBackStack,
             navigateToLoginScreen = {},
-            changePasscode = {},
+            //changePasscode = {},
             onClickUpdateConfig = {
                 navController.navigateToServerConfigGraph()
             },

@@ -73,6 +73,7 @@ import com.mifos.core.data.repository.SyncGroupPayloadsRepository
 import com.mifos.core.data.repository.SyncGroupsDialogRepository
 import com.mifos.core.data.repository.SyncLoanRepaymentTransactionRepository
 import com.mifos.core.data.repository.SyncSavingsAccountTransactionRepository
+import com.mifos.core.data.repository.TransferGroupClientRepository
 import com.mifos.core.data.repositoryImp.ActivateRepositoryImp
 import com.mifos.core.data.repositoryImp.CenterDetailsRepositoryImp
 import com.mifos.core.data.repositoryImp.CenterListRepositoryImp
@@ -136,6 +137,7 @@ import com.mifos.core.data.repositoryImp.SyncGroupPayloadsRepositoryImp
 import com.mifos.core.data.repositoryImp.SyncGroupsDialogRepositoryImp
 import com.mifos.core.data.repositoryImp.SyncLoanRepaymentTransactionRepositoryImp
 import com.mifos.core.data.repositoryImp.SyncSavingsAccountTransactionRepositoryImp
+import com.mifos.core.data.repositoryImp.TransferGroupClientRepositoryImpl
 import com.mifos.core.data.util.NetworkMonitor
 import kotlinx.coroutines.CoroutineDispatcher
 import org.koin.core.module.dsl.singleOf
@@ -169,6 +171,7 @@ val RepositoryModule = module {
     singleOf(::GroupListRepositoryImp) bind GroupListRepository::class
     singleOf(::GroupLoanAccountRepositoryImp) bind GroupLoanAccountRepository::class
     singleOf(::CreateNewGroupRepositoryImp) bind CreateNewGroupRepository::class
+    singleOf(::TransferGroupClientRepositoryImpl) bind TransferGroupClientRepository::class
 
     // Loan
     singleOf(::LoanAccountRepositoryImp) bind LoanAccountRepository::class
@@ -208,6 +211,7 @@ val RepositoryModule = module {
     singleOf(::DataTableRepositoryImp) bind DataTableRepository::class
     singleOf(::DataTableRowDialogRepositoryImp) bind DataTableRowDialogRepository::class
     singleOf(::DocumentCreateUpdateRepositoryImp) bind DocumentCreateUpdateRepository::class
+
     singleOf(::DocumentListRepositoryImp) bind DocumentListRepository::class
     singleOf(::IndividualCollectionSheetDetailsRepositoryImp) bind IndividualCollectionSheetDetailsRepository::class
     singleOf(::NewIndividualCollectionSheetRepositoryImp) bind NewIndividualCollectionSheetRepository::class

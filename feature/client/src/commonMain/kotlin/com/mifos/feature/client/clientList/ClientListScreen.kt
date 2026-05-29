@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,9 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.PagingData
 import com.mifos.core.designsystem.component.MifosScaffold
+import com.mifos.core.designsystem.component.MifosScaffold1
 import com.mifos.core.designsystem.component.MifosSweetError
 import com.mifos.core.designsystem.icon.MifosIcons
-import com.mifos.core.ui.components.SelectionModeTopAppBar
 import com.mifos.core.ui.util.DevicePreview
 import com.mifos.feature.client.syncClientDialog.SyncClientsDialogScreen
 import com.mifos.room.entities.client.ClientEntity
@@ -119,49 +118,21 @@ internal fun ClientListScreen(
         }
     }
 
-    MifosScaffold(
-        modifier = Modifier
-            .padding(paddingValues),
-        topBar = {
-            if (isInSelectionMode) {
-                SelectionModeTopAppBar(
-                    itemCount = selectedItems.size(),
-                    resetSelectionMode = resetSelectionMode,
-                    actions = {
-                        FilledTonalButton(
-                            onClick = {
-                                sync.value = true
-                            },
-                        ) {
-                            Icon(
-                                imageVector = MifosIcons.Sync,
-                                contentDescription = "Sync Items",
-                            )
-                            Text("Test")
-                        }
-                    },
-                )
-//                SelectionModeTopAppBar(
-//                    currentSelectedItems = selectedItems.selectedItems.value,
-//                    syncClicked = { sync.value = true },
-//                    resetSelectionMode = resetSelectionMode,
-//                )
-            }
-        },
+    MifosScaffold1(
+        modifier = Modifier.padding(paddingValues),
+
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { createNewClient() },
-                containerColor = MaterialTheme.colorScheme.secondary,
+                containerColor = MaterialTheme.colorScheme.secondary
             ) {
-                Icon(
-                    imageVector = MifosIcons.AddFilled,
-                    contentDescription = null,
-                )
+                Icon(MifosIcons.AddFilled, contentDescription = "Add Client")
             }
         },
+
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         snackbarHostState = snackbarHostState,
-    ) { padding ->
+    )  { padding ->
         Column(
             modifier = Modifier
                 .padding(
@@ -320,16 +291,16 @@ private fun LazyColumnForClientListDb(clientList: List<ClientEntity>) {
                 modifier = Modifier.padding(6.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                ),
+                )
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 24.dp,
-                            bottom = 24.dp,
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 10.dp,
+                            bottom = 16.dp,
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -341,6 +312,7 @@ private fun LazyColumnForClientListDb(clientList: List<ClientEntity>) {
                             .clip(CircleShape)
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                     )
+
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -376,6 +348,7 @@ private fun ClientListScreenPreview() {
     ClientListScreen(
         paddingValues = PaddingValues(),
         createNewClient = {},
+        //addEKyc = {},
         onClientSelect = {},
     )
 }

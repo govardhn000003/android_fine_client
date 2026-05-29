@@ -13,6 +13,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.mifos.feature.settings.settings.SettingsScreen
+import com.mifos.feature.settings.settings.SettingsScreenRoute
 import com.mifos.feature.settings.updateServer.UpdateServerConfigScreenRoute
 import kotlinx.serialization.Serializable
 
@@ -26,14 +27,14 @@ fun NavController.navigateToSettingsScreen() {
 fun NavGraphBuilder.settingsScreen(
     navigateBack: () -> Unit,
     navigateToLoginScreen: () -> Unit,
-    changePasscode: (String) -> Unit,
+    //changePasscode: (String) -> Unit,
     onClickUpdateConfig: () -> Unit,
 ) {
     composable<SettingsRoute> {
-        SettingsScreen(
+        SettingsScreenRoute(
             onBackPressed = navigateBack,
             navigateToLoginScreen = navigateToLoginScreen,
-            changePasscode = changePasscode,
+            //changePasscode = changePasscode,
             onClickUpdateConfig = onClickUpdateConfig,
         )
     }

@@ -36,8 +36,9 @@ fun NavGraphBuilder.individualCollectionSheetNavGraph(
     onBackPressed: () -> Unit,
 ) {
     navigation<IndividualCollectionSheetNavGraph>(
-        startDestination = IndividualCollectionSheetScreenRoute,
+        startDestination = IndividualCollectionSheetScreenRoute, // Starting Point for "Collection Sheet."
     ) {
+            // Navigate to Collection Sheet Details Screen.
         individualCollectionSheetScreen(
             onBackPressed = onBackPressed,
             onDetail = { _, sheet ->
@@ -51,7 +52,9 @@ fun NavGraphBuilder.individualCollectionSheetNavGraph(
             submit = navController::navigateToPaymentDetailsScreen,
         )
 
-        paymentDetailsScreen()
+        paymentDetailsScreen(onBackPressed = {
+            navController.popBackStack()
+        })
     }
 }
 
@@ -102,7 +105,7 @@ fun NavGraphBuilder.generateCollectionSheetScreen(
 }
 
 // TODO:change while implementing screens because this is not primitive
-fun NavGraphBuilder.paymentDetailsScreen() {
+fun NavGraphBuilder.paymentDetailsScreen(onBackPressed: () -> Unit) {
     composable(
         route = CollectionSheetScreens.PaymentDetailsScreen.route,
         arguments = listOf(
@@ -111,7 +114,7 @@ fun NavGraphBuilder.paymentDetailsScreen() {
             },
         ),
     ) {
-        PaymentDetailsScreenRoute()
+        PaymentDetailsScreenRoute(onBackPressed = onBackPressed)
     }
 }
 

@@ -278,7 +278,7 @@ class ClientIdentifiersAddUpdateViewModel(
         repository.createDocument(
             Constants.ENTITY_TYPE_CLIENT_IDENTIFIERS,
             route.clientId,
-            multipartRequestBody(
+            multipartRequestBody(isMultiFile = false,
                 file = file,
                 name = name,
                 description = uniqueKeyForHandleDocument,
@@ -327,6 +327,7 @@ class ClientIdentifiersAddUpdateViewModel(
                 entityId = route.clientId,
                 documentId = documentId,
                 file = multipartRequestBody(
+                    isMultiFile = false,
                     file = file,
                     name = name,
                     description = uniqueKeyForHandleDocument,

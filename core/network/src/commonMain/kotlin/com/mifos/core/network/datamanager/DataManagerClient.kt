@@ -23,11 +23,15 @@ import com.mifos.core.model.objects.clients.CollateralPayload
 import com.mifos.core.model.objects.clients.ProposeTransferRequest
 import com.mifos.core.model.objects.clients.UpdateSavingsAccountRequest
 import com.mifos.core.network.BaseApiManager
+import com.mifos.core.network.datamanager.DataManagerGroups.AddClientToGroupRequest
+import com.mifos.core.network.datamanager.DataManagerGroups.UpdateGroupRequest
 import com.mifos.core.network.mappers.clients.GetClientResponseMapper
+import com.mifos.core.network.mappers.clients.GetClientResponseMapper.mapFromEntity
 import com.mifos.core.network.mappers.clients.GetClientsClientIdAccountMapper
 import com.mifos.core.network.model.ClientCloseTemplateResponse
 import com.mifos.core.network.model.CollateralItem
 import com.mifos.core.network.model.CollateralItemResult
+import com.mifos.core.network.model.GroupClientsResponse
 import com.mifos.core.network.model.PinpointLocationActionResponse
 import com.mifos.core.network.model.PostClientAddressRequest
 import com.mifos.core.network.model.PostClientAddressResponse
@@ -42,9 +46,11 @@ import com.mifos.room.entities.client.ClientEntity
 import com.mifos.room.entities.client.ClientPayloadEntity
 import com.mifos.room.entities.templates.clients.ClientsTemplateEntity
 import com.mifos.room.helper.ClientDaoHelper
+import io.ktor.client.call.body
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -87,6 +93,35 @@ class DataManagerClient(
             limit, null, null, null,
         ).let(GetClientResponseMapper::mapFromEntity)
     }
+
+    suspend fun getGroupClients(groupId: Int): GroupClientsResponse {
+        return mBaseApiManager.clientsApi
+            .retrieveGroupWithClients(groupId, "clientMembers")
+    }
+
+/*      // Useful FOR "LIST OF ELEMENTS" is returning.
+    suspend fun getGroupClients(groupId: Int): List<ClientEntity> {
+        return mBaseApiManager.clientsApi
+            .retrieveGroupWithClients(groupId, "clientMembers")
+            .let { response ->
+
+                response.clientMembers.map { member ->
+                    ClientEntity(
+                        id = member.id ?: 0,
+                        accountNo = member.accountNo,
+                        displayName = member.displayName,
+                        officeName = response.officeName, // group-level info
+                        status = member.status,
+                        externalId = member.externalId,
+                        mobileNo = member.mobileNo,
+                    )
+                }
+            }
+    }
+*/
+
+
+
 //    fun getAllClients(offset: Int, limit: Int): Observable<Page<Client>> {
 //        return when (prefManager.userStatus) {
 //            false -> baseApiManager.getClientsApi().retrieveAll21(
@@ -138,6 +173,7 @@ class DataManagerClient(
 //        }
 //    }
 
+        // In Offline Case Added "Client data", Sync the Client-Data when we Came to Online.
     suspend fun syncClientInDatabase(client: ClientEntity) {
         clientDatabaseHelper.saveClient(client)
     }
@@ -153,6 +189,7 @@ class DataManagerClient(
      * @param clientId Client Id
      * @return All Clients Account, Like Savings, Loan etc Accounts.
      */
+        // Gets All kinds of Client Accounts.
     suspend fun getClientAccounts(clientId: Int): ClientAccounts {
         return mBaseApiManager.clientsApi.retrieveAssociatedAccounts(clientId.toLong())
             .let(GetClientsClientIdAccountMapper::mapFromEntity)
@@ -312,8 +349,23 @@ class DataManagerClient(
      * @param clientPayload Client details filled by user
      * @return Client
      */
+/*
     suspend fun updateClient(clientId: Int, clientPayload: ClientPayloadEntity): Int? {
         return mBaseApiManager.clientService.updateClient(clientId, clientPayload)?.clientId
+    }
+*/
+
+    suspend fun updateClient(clientId: Int, clientPayload: ClientPayloadEntity): Int? {
+        val response = mBaseApiManager.clientService.updateClient(clientId, clientPayload)
+
+        // ✅ Ktor way of checking status
+        if (!response.status.isSuccess()) {
+            val errorBody = response.bodyAsText()
+            throw Exception(errorBody)  // Bubbles up to ViewModel catch block
+        }
+
+        // ✅ Parse the successful response body
+        return response.body<ClientEntity>().clientId
     }
 
     /**
@@ -547,4 +599,62 @@ class DataManagerClient(
             ),
         )
     }
+
+    /*suspend fun searchClients(query: String,offset: Int, limit: Int): List<ClientEntity> {
+        val trimmedQuery = query.trim()
+
+        val response = mBaseApiManager.clientsApi.retrieveAll21(
+            null, trimmedQuery, trimmedQuery,
+            trimmedQuery, null, null,
+            null, offset,
+            limit, null, null, null,
+        )
+
+        val page = mapFromEntity(response)
+
+        return page.pageItems
+
+    }
+*/
+
+     suspend fun searchClients(query: String): List<ClientEntity> {
+        return mBaseApiManager.clientsApi
+            .retrieveAll21(
+                displayName = query,
+                //externalId = query,
+                offset = 0,
+                limit = 50
+            )
+            .let(GetClientResponseMapper::mapFromEntity)
+            .pageItems
+    }
+
+    suspend fun addClientToGroup(groupId: Int, clientId: Int) {
+        mBaseApiManager.clientsApi.addClientToGroup(
+            groupId = groupId,
+            body = AddClientToGroupRequest(
+                clientMembers = listOf(clientId)
+            )
+        )
+    }
+
+    // updateGroup
+    suspend fun updateGroup(groupId: Int,
+                            request: UpdateGroupRequest) {
+        mBaseApiManager.clientsApi.updateGroup(
+            groupId = groupId,
+            body = request
+        )
+    }
+
+/*
+    suspend fun updateGroup(groupId: Int, request: UpdateGroupRequest) {
+        mBaseApiManager.clientsApi.updateGroup(
+            groupId = groupId,
+            command = "update",   //  IMPORTANT
+            body = request
+        )
+    }
+*/
+
 }

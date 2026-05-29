@@ -9,6 +9,7 @@
  */
 package com.mifos.feature.client.clientProfile
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
@@ -23,6 +24,11 @@ import com.mifos.room.entities.client.ClientEntity
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.mifos.core.domain.useCases.GetClientOnlyUseCase
+import com.mifos.feature.client.clientProfile.ClientProfileEvent.*
 
 /**
  * ViewModel responsible for managing client profile UI state, fetching details,
@@ -36,6 +42,7 @@ import org.jetbrains.compose.resources.StringResource
 internal class ClientProfileViewModel(
     savedStateHandle: SavedStateHandle,
     private val getClientDetailsUseCase: GetClientDetailsUseCase,
+    private val getClientOnlyUseCase: GetClientOnlyUseCase,
     private val clientDetailsRepo: ClientDetailsRepository,
     private val networkMonitor: NetworkMonitor,
 ) : BaseViewModel<ClientProfileState, ClientProfileEvent, ClientProfileAction>(
@@ -53,23 +60,57 @@ internal class ClientProfileViewModel(
         loadClientDetailsAndImage(route.id)
     }
 
+    var refreshTrigger by mutableStateOf(0)
+        private set
+
+    fun onEKycSuccess() {
+        refreshTrigger++
+    }
+
     /**
      * Fetches both client details and profile image.
      *
      * @param clientId ID of the client whose details need to be fetched.
      */
+        // This method Loads (Call Api's) Clients & Image data.
     private fun loadClientDetailsAndImage(clientId: Int) {
         // Fetch client details
         viewModelScope.launch {
             getClientDetailsUseCase(clientId).collect { result ->
                 when (result) {
                     is DataState.Success -> {
+                        val client = result.data.client
+                        val accounts = result.data.clientAccounts
+                        val groups = result.data.client?.groups?.size
+
+                        val hasAccounts =
+                            accounts?.loanAccounts?.isNotEmpty() == true ||
+                                    accounts?.savingsAccounts?.isNotEmpty() == true ||
+                                    accounts?.shareAccounts?.isNotEmpty() == true || groups != 0
+
+                        val kycStatus = client?.kycStatus
+
+                        val isKycPending =
+                            kycStatus.isNullOrBlank() || "NOT_VERIFIED".equals(kycStatus, false) || kycStatus.isNullOrBlank() || "PENDING".equals(kycStatus, false) || "REJECTED".equals(kycStatus, false)
+
+
+                        //  FINAL LOGIC
+                        val showAddEKYC = !isKycPending /*&& hasAccounts*/
+
+                        mutableStateFlow.update {
+                            it.copy(
+                                client = client,
+                                showAddEKYC = showAddEKYC,   // ✅ USE THIS
+                                dialogState = null,
+                            )
+                        }/*
                         mutableStateFlow.update {
                             it.copy(
                                 client = result.data.client,
                                 dialogState = null,
                             )
                         }
+*/
                     }
 
                     is DataState.Error -> {
@@ -105,6 +146,52 @@ internal class ClientProfileViewModel(
         }
     }
 
+    private fun loadClientOnly(clientId: Int) {
+        viewModelScope.launch {
+            getClientOnlyUseCase(clientId).collect { result ->
+                when (result) {
+
+                    is DataState.Success -> {
+                        val client = result.data
+                        val kycStatus = client.kycStatus
+
+                        val isKycPending =
+                            kycStatus.isNullOrBlank() ||
+                                    kycStatus.equals("NOT_VERIFIED", false) ||
+                                    kycStatus.equals("PENDING", false) ||
+                                    kycStatus.equals("REJECTED", false)
+
+                        val showAddEKYC = !isKycPending
+
+                        mutableStateFlow.update {
+                            it.copy(
+                                client = client,
+                                showAddEKYC = showAddEKYC,
+                                dialogState = null,
+                            )
+                        }
+                    }
+
+                    is DataState.Error -> {
+                        mutableStateFlow.update {
+                            it.copy(
+                                dialogState = ClientProfileState.DialogState.Error(result.message),
+                            )
+                        }
+                    }
+
+                    DataState.Loading -> {
+                        mutableStateFlow.update {
+                            it.copy(
+                                dialogState = ClientProfileState.DialogState.Loading,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Observes the network connectivity status and updates state accordingly.
      */
@@ -123,7 +210,7 @@ internal class ClientProfileViewModel(
             ClientProfileAction.NavigateBack -> sendEvent(ClientProfileEvent.NavigateBack)
 
             is ClientProfileAction.OnActionClick -> sendEvent(
-                ClientProfileEvent.OnActionClick(
+                OnActionClick(
                     action.action,
                 ),
             )
@@ -133,6 +220,10 @@ internal class ClientProfileViewModel(
             ClientProfileAction.NavigateToClientDetailsScreen -> sendEvent(
                 ClientProfileEvent.NavigateToClientDetailsScreen,
             )
+
+            ClientProfileAction.RefreshClientDetails -> {
+                loadClientOnly(route.id)
+            }
         }
     }
 }
@@ -146,6 +237,7 @@ data class ClientProfileState(
     val client: ClientEntity? = null,
     val dialogState: DialogState? = null,
     val details: Map<StringResource, String> = emptyMap(),
+    val showAddEKYC: Boolean = false,
     val networkConnection: Boolean = false,
 ) {
     /**
@@ -182,6 +274,7 @@ sealed interface ClientProfileAction {
 
     /** User clicks on Retry */
     data object OnRetry : ClientProfileAction
-
+    data object RefreshClientDetails : ClientProfileAction
     data object NavigateToClientDetailsScreen : ClientProfileAction
+
 }

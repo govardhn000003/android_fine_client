@@ -65,7 +65,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun ClientDocumentScreen(
     navController: NavController,
     viewModel: ClientDocumentsViewModel = koinViewModel(),
-    onViewDocument: () -> Unit,
+    onViewDocument: (Int,Int) -> Unit,
     onNavigateToAddDocument: () -> Unit,
     onNavigateBack: () -> Unit,
 ) {
@@ -74,7 +74,9 @@ internal fun ClientDocumentScreen(
     EventsEffect(viewModel.eventFlow) { events ->
         when (events) {
             ClientDocumentsEvents.OnNavigateBack -> onNavigateBack()
-            ClientDocumentsEvents.OnViewDocument -> onViewDocument()
+            is ClientDocumentsEvents.OnViewDocument -> {
+                onViewDocument(state.clientId, events.documentId)
+            }/*onViewDocument()*/
             ClientDocumentsEvents.OnAddDocument -> onNavigateToAddDocument()
         }
     }

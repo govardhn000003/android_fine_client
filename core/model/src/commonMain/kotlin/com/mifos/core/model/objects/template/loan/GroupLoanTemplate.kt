@@ -128,4 +128,6 @@ data class GroupLoanTemplate(
     var minimumGap: Int? = null,
 
     var maximumGap: Int? = null,
+    var transactionProcessingStrategyCode: String? = null
+
 ) : Parcelable

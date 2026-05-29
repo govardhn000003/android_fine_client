@@ -97,6 +97,7 @@ class ClientSignatureViewModel(
             Constants.CLIENTS,
             route.clientId,
             multipartRequestBody(
+                isMultiFile = false,
                 file.toPlatformFile(route.accountNo),
                 Signature.NAME,
                 Signature.DESCRIPTION,
@@ -138,6 +139,7 @@ class ClientSignatureViewModel(
                 route.clientId,
                 signatureId,
                 multipartRequestBody(
+                    isMultiFile = false,
                     file.toPlatformFile(route.accountNo),
                     Signature.NAME,
                     Signature.DESCRIPTION,

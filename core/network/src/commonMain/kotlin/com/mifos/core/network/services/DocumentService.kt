@@ -16,8 +16,10 @@ import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.Headers
+import de.jensklingenberg.ktorfit.http.Multipart
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.PUT
+import de.jensklingenberg.ktorfit.http.Part
 import de.jensklingenberg.ktorfit.http.Path
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.statement.HttpResponse
@@ -38,12 +40,31 @@ interface DocumentService {
      * @param description             - Mandatory - Document Description
      * @param typedFile               - Mandatory
      */
+
+    @Multipart
     @POST("{entityType}/{entityId}/" + APIEndPoint.DOCUMENTS)
     suspend fun createDocument(
         @Path("entityType") entityType: String,
         @Path("entityId") entityId: Int,
         @Body request: MultiPartFormDataContent,
     ): GenericResponse
+
+
+    @POST("documents/{entityType}/{entityId}/bulk")
+    suspend fun createMultipleDocuments(
+        @Path("entityType") entityType: String,
+        @Path("entityId")entityId: Int,
+        @Body multipart: MultiPartFormDataContent,
+    ): GenericResponse
+
+    /*@Multipart
+    @POST("/documents/{entityType}/{entityId}/bulk")
+    suspend fun createMultipleDocuments(
+        @Path("entityType") entityType: String,
+        @Path("entityId") entityId: Int,
+        @Body request: MultiPartFormDataContent,
+    ): GenericResponse
+*/
 
     /**
      * This Service is for downloading the Document with EntityType and EntityId and Document Id
@@ -107,4 +128,14 @@ interface DocumentService {
         @Path("documentId") documentId: Int,
         @Body request: MultiPartFormDataContent,
     ): GenericResponse
+
+
+    /*@PUT("{entityType}/{entityId}/" + APIEndPoint.DOCUMENTS + "/{documentId}")
+    suspend fun updateDocument(
+        @Path("entityType") entityType: String,
+        @Path("entityId") entityId: Int,
+        @Path("documentId") documentId: Int,
+        @Body request: MultiPartFormDataContent,
+    ): GenericResponse*/
+
 }

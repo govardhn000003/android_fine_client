@@ -103,10 +103,13 @@ internal fun CenterListScreen(
     onRefresh: () -> Unit,
     refreshState: Boolean,
     onCenterSelect: (Int) -> Unit,
+    viewModel: CenterListViewModel = koinViewModel()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val selectedItems = remember { SelectedItemsState() }
     val isInSelectionMode = selectedItems.size() > 0
+
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     val resetSelectionMode = {
         selectedItems.clear()

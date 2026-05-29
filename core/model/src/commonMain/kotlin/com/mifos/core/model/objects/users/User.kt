@@ -23,4 +23,5 @@ data class User(
     val officeName: String? = null,
     val roles: List<Role> = emptyList(),
     val permissions: List<String> = emptyList(),
+    val twoFactorToken: String? = null
 )

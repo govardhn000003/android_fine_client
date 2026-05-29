@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.touchlab.kermit.Logger
 import com.mifos.core.common.utils.DateHelper
 import com.mifos.core.designsystem.component.MifosDatePickerTextField
 import com.mifos.core.designsystem.component.MifosOutlinedTextField
@@ -76,10 +78,12 @@ internal fun LoanAccountApprovalScreen(
     viewModel: LoanAccountApprovalViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.loanAccountApprovalUiState.collectAsStateWithLifecycle()
+    //Logger.d("@AppproveLoanID", Throwable("Appprove: ${viewModel.loanId}"))
+    val loanWithAssociations by viewModel.loanWithAssociations.collectAsStateWithLifecycle()
 
     LoanAccountApprovalScreen(
         uiState = uiState,
-        loanWithAssociations = viewModel.loanWithAssociations,
+        loanWithAssociations = loanWithAssociations,/*viewModel.loanWithAssociations*/
         navigateBack = navigateBack,
         onLoanApprove = {
             viewModel.approveLoan(it)
@@ -92,7 +96,7 @@ internal fun LoanAccountApprovalScreen(
     uiState: LoanAccountApprovalUiState,
     loanWithAssociations: LoanWithAssociationsEntity?,
     navigateBack: () -> Unit,
-    onLoanApprove: (loanApproval: com.mifos.core.model.objects.account.loan.LoanApproval) -> Unit,
+    onLoanApprove: (loanApproval: LoanApproval) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val snackBarHostState = remember {
@@ -157,13 +161,13 @@ internal fun LoanAccountApprovalScreen(
 @Composable
 private fun LoanAccountApprovalContent(
     loanWithAssociations: LoanWithAssociationsEntity?,
-    onLoanApprove: (loanApproval: com.mifos.core.model.objects.account.loan.LoanApproval) -> Unit,
+    onLoanApprove: (loanApproval: LoanApproval) -> Unit,
 ) {
-    var approvedAmount by rememberSaveable {
-        mutableStateOf(loanWithAssociations?.approvedPrincipal.toString())
-    }
-    var transactionAmount by rememberSaveable {
-        mutableStateOf(loanWithAssociations?.approvedPrincipal.toString())
+    var approvedAmount by rememberSaveable { mutableStateOf("") }
+    var transactionAmount by rememberSaveable { mutableStateOf("") }
+    //var disbursementDate by rememberSaveable { mutableStateOf<String?>(null) }
+    var disbursementDateMillis by rememberSaveable {
+        mutableLongStateOf(Clock.System.now().toEpochMilliseconds())
     }
     var note by rememberSaveable {
         mutableStateOf("")
@@ -181,6 +185,23 @@ private fun LoanAccountApprovalContent(
         mutableStateOf(false)
     }
     val scrollState = rememberScrollState()
+    Logger.d("@Appprove", Throwable("Appprove: $loanWithAssociations.id"))
+
+    //  ADD HERE
+    LaunchedEffect(loanWithAssociations) {
+
+        loanWithAssociations?.let {
+
+            approvedAmount = it.approvedPrincipal.toString()
+            transactionAmount = it.approvedPrincipal.toString()
+
+            /*disbursementDate = it.timeline.expectedDisbursementDate?.let { date ->
+                DateHelper.getDateAsString1(date)
+            }*/
+            //disbursementDate = "04 03 2026"
+
+        }
+    }
 
     val approveDatePickerState = rememberDatePickerState(
         initialSelectedDateMillis = approveDate,
@@ -198,16 +219,18 @@ private fun LoanAccountApprovalContent(
             }
         },
     )
-    var disbursementDate by rememberSaveable {
-        mutableStateOf(
-            loanWithAssociations
-                ?.timeline!!.expectedDisbursementDate?.let {
-                DateHelper.getDateAsString(
-                    it,
-                )
-            },
-        )
-    }
+    /*
+        var disbursementDate by rememberSaveable {
+            mutableStateOf(
+                loanWithAssociations
+                    ?.timeline?.expectedDisbursementDate?.let {  // Instead of !!, use '?'
+                    DateHelper.getDateAsString(
+                        it,
+                    )
+                },
+            )
+        }
+    */
 
     if (pickApproveDate || pickDisbursementDate) {
         DatePickerDialog(
@@ -224,9 +247,7 @@ private fun LoanAccountApprovalContent(
                             }
                         } else {
                             disburseDatePickerState.selectedDateMillis?.let {
-                                disbursementDate = DateHelper.getDateAsStringFromLong(
-                                    it,
-                                )
+                                disbursementDateMillis = it
                             }
                         }
                         pickApproveDate = false
@@ -249,13 +270,16 @@ private fun LoanAccountApprovalContent(
 
     Column(
         modifier = Modifier
+            .padding(horizontal = 12.dp)
             .fillMaxSize()
             .verticalScroll(scrollState),
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
-
+        Spacer(modifier = Modifier.height(12.dp))
+        /*val disbursementDateString =
+            DateHelper.getDateFormatWithSpaceFromLong(disbursementDateMillis)
+        */
         MifosDatePickerTextField(
-            value = DateHelper.getDateAsStringFromLong(
+            value = DateHelper.getDateFormatWithSpaceFromLong(
                 approveDate,
             ),
             label = stringResource(Res.string.feature_loan_approved_on),
@@ -267,7 +291,7 @@ private fun LoanAccountApprovalContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         MifosDatePickerTextField(
-            value = disbursementDate ?: "null",
+            value = DateHelper.getDateFormatWithSpaceFromLong(disbursementDateMillis),
             label = stringResource(Res.string.feature_loan_expected_disbursement_on),
             openDatePicker = {
                 pickDisbursementDate = true
@@ -305,6 +329,15 @@ private fun LoanAccountApprovalContent(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+        /*
+            onLoanApprove.invoke(
+                LoanApproval(
+                note = note,
+                approvedOnDate = approvedOnDate,
+                approvedLoanAmount = approvedAmount,
+                expectedDisbursementDate = disbursementDate,
+            ),
+        )*/
 
         Button(
             modifier = Modifier
@@ -315,16 +348,30 @@ private fun LoanAccountApprovalContent(
                 if (isFieldValid(amount = approvedAmount) &&
                     isFieldValid(amount = transactionAmount)
                 ) {
-                    val approvedOnDate = DateHelper.getDateAsStringFromLong(
+                    val approvedOnDate = DateHelper.getDateFormatWithSpaceFromLong(
                         approveDate,
                     )
+                    val disbursementDateString =
+                        DateHelper.getDateFormatWithSpaceFromLong(disbursementDateMillis)
 
+                    val approvedAmountDouble = approvedAmount.toDouble()
+                    val transactionAmountDouble = transactionAmount.toDouble()
+                    Logger.d(
+                        "@Apoval",
+                        Throwable("looon1:Approve Date: $approvedOnDate, amount: $approvedAmountDouble ,expectedDisbursementDate: $disbursementDateString ,Note: ${note.ifBlank { null }} "),
+                    )
+                    Logger.d(
+                        "@DisString",
+                        Throwable("DisString:DisbursementDateStr: $disbursementDateString "),
+                    )
                     onLoanApprove.invoke(
                         LoanApproval(
-                            note = note,
+                            note = note.ifBlank { null },
                             approvedOnDate = approvedOnDate,
-                            approvedLoanAmount = approvedAmount,
-                            expectedDisbursementDate = disbursementDate,
+                            approvedLoanAmount = approvedAmountDouble,
+                            expectedDisbursementDate = disbursementDateString, /*?: approvedOnDate,*/
+                            dateFormat = "dd MMMM yyyy",
+                            locale = "en",
                         ),
                     )
 //                    } else {

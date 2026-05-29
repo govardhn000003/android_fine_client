@@ -48,6 +48,7 @@ import com.mifos.feature.client.shareAccounts.ShareAccountsViewModel
 import com.mifos.feature.client.syncClientDialog.SyncClientsDialogViewModel
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -79,7 +80,14 @@ val ClientModule = module {
     viewModelOf(::ClientSignatureViewModel)
     viewModelOf(::ClientUpcomingChargesViewmodel)
     viewModelOf(::ClientDocumentsViewModel)
-    viewModelOf(::ClientAddDocumentScreenViewmodel)
+    viewModel { (clientId: Int) ->
+        ClientAddDocumentScreenViewmodel(
+            networkMonitor = get(),
+            documentSelectAndUploadRepository = get(),
+            clientId = clientId
+        )
+    }
+    //viewModelOf(::ClientAddDocumentScreenViewmodel)
     viewModelOf(::DocumentPreviewScreenViewModel)
     viewModelOf(::ShareAccountsViewModel)
     viewModelOf(::ClientIdentifiersListViewModel)

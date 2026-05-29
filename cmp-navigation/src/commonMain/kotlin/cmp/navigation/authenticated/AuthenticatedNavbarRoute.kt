@@ -13,6 +13,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
+import androidx.navigation.navOptions
+import com.mifos.feature.auth.navigation.navigateToLogin
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -23,13 +25,27 @@ internal fun NavController.navigateToAuthenticatedNavBar(navOptions: NavOptions?
 }
 
 internal fun NavGraphBuilder.authenticatedNavbarGraph(
-    onDrawerItemClick: (String) -> Unit,
+    navController: NavController, // ROOT controller //onDrawerItemClick: (String) -> Unit,
     navigateToDocumentScreen: (Int, String) -> Unit,
 ) {
     composable<AuthenticatedNavbar> {
         AuthenticatedNavbarNavigationScreen(
-            onDrawerItemClick = onDrawerItemClick,
+            onDrawerItemClick = { route ->
+                navController.navigate(route) {
+                    launchSingleTop = true
+                } },
             navigateToDocumentScreen = navigateToDocumentScreen,
+            onLogout = {
+                //  THIS is the real Login navigation
+                navController.navigateToLogin(
+                    navOptions {
+                        popUpTo(navController.graph.id) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                )
+            },
         )
     }
 }

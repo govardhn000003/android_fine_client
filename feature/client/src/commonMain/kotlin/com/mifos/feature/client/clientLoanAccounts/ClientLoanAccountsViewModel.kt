@@ -12,10 +12,13 @@ package com.mifos.feature.client.clientLoanAccounts
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import co.touchlab.kermit.Logger
 import com.mifos.core.data.repository.ClientDetailsRepository
 import com.mifos.core.data.util.NetworkMonitor
 import com.mifos.core.ui.util.BaseViewModel
 import com.mifos.room.entities.accounts.loans.LoanAccountEntity
+import com.mifos.room.entities.accounts.loans.LoanStatusEntity
+import com.mifos.room.entities.accounts.loans.LoanTypeEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -129,6 +132,86 @@ class ClientLoanAccountsViewModel(
             }
         }
     }
+
+/*
+    private fun getLoanAccounts() {
+        viewModelScope.launch {
+            mutableStateFlow.update {
+                it.copy(isLoading = true)
+            }
+
+            try {
+                // Step 1 — Get ClientAccounts (unchanged — no repo changes needed)
+                val clientAccounts = repository.getClientAccounts(route.clientId)
+
+                // Step 2 — Apply mapper directly here in ViewModel
+                // ✅ No repo changes, no LoanDao, no Room — just map the list
+                val loanAccounts = clientAccounts.loanAccounts
+                    .map { loan ->
+                        // ✅ Re-create entity with all fields explicitly set
+                        LoanAccountEntity(
+                            id = loan.id,
+                            clientId = route.clientId.toLong(),
+                            accountNo = loan.accountNo,
+                            productId = loan.productId,
+                            productName = loan.productName,
+                            currency = loan.currency,
+                            status = loan.status?.let {
+                                LoanStatusEntity(
+                                    id = it.id,
+                                    value = it.value,
+                                    active = it.active,
+                                    // ... other fields
+                                )
+                            },
+                            loanType = loan.loanType?.let {
+                                LoanTypeEntity(
+                                    id = it.id,
+                                    value = it.value,
+                                    code = it.code,
+                                )
+                            },
+                            loanCycle = loan.loanCycle,
+                            inArrears = loan.inArrears,
+                            originalLoan = loan.originalLoan,   //  explicitly set
+                            loanBalance = loan.loanBalance,     //  explicitly set
+                            amountPaid = loan.amountPaid,       //  explicitly set
+                        )
+                    }
+                    .filter {
+                        it.accountNo?.contains(state.searchText.trim()) == true
+                    }
+
+                Logger.d("@LoanAccounts") {
+                    "Total: ${loanAccounts.size}, " +
+                            "originalLoan: ${loanAccounts.firstOrNull()?.originalLoan}, " +
+                            "amountPaid: ${loanAccounts.firstOrNull()?.amountPaid}, " +
+                            "loanBalance: ${loanAccounts.firstOrNull()?.loanBalance}"
+                }
+
+                mutableStateFlow.update {
+                    it.copy(
+                        loanAccounts = loanAccounts,
+                        dialogState = null,
+                        isLoading = false,
+                    )
+                }
+            } catch (e: Exception) {
+                Logger.e("@LoanAccounts", e) { "Failed: ${e.message}" }
+                mutableStateFlow.update {
+                    it.copy(
+                        dialogState = ClientLoanAccountsState.DialogState.Error(
+                            e.message ?: "Unknown error",
+                        ),
+                        isLoading = false,
+                    )
+                }
+            }
+        }
+    }
+*/
+
+
 }
 
 data class ClientLoanAccountsState(

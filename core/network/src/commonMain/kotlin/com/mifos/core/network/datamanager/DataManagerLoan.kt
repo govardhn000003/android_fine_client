@@ -285,10 +285,17 @@ class DataManagerLoan(
         return mBaseApiManager.loanService.getLoanTransactionTemplate(loanId, command)
     }
 
-    fun disburseLoan(
+   /* fun disburseLoan(
         loanId: Int,
         loanDisbursement: LoanDisbursement?,
     ): Flow<GenericResponse> {
         return mBaseApiManager.loanService.disburseLoan(loanId, loanDisbursement)
-    }
+    }*/
+   //  AFTER
+   suspend fun disburseLoan(
+       loanId: Int,
+       loanDisbursement: LoanDisbursement?,
+   ): GenericResponse {
+       return mBaseApiManager.loanService.disburseLoan(loanId, "disburse", loanDisbursement)
+   }
 }

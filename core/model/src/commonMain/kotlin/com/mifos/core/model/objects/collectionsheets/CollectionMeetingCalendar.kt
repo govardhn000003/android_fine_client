@@ -9,6 +9,7 @@
  */
 package com.mifos.core.model.objects.collectionsheets
 
+import com.mifos.core.model.utils.FlexibleDateSerializer
 import com.mifos.core.model.utils.Parcelable
 import com.mifos.core.model.utils.Parcelize
 import kotlinx.serialization.Serializable
@@ -57,10 +58,14 @@ data class CollectionMeetingCalendar(
 
     var recentEligibleMeetingDate: List<Int> = ArrayList(),
 
-    var createdDate: List<Int> = ArrayList(),
+    //var createdDate: List<Int> = ArrayList(),
+    //var lastUpdatedDate: List<Int> = ArrayList(),
+    //val lastUpdatedDate: String? = null,
+    @Serializable(with = FlexibleDateSerializer::class)
+    val createdDate: String? = null,
 
-    var lastUpdatedDate: List<Int> = ArrayList(),
-
+    @Serializable(with = FlexibleDateSerializer::class)
+    val lastUpdatedDate: String? = null,
     var createdByUserId: Int? = null,
 
     var createdByUsername: String? = null,
@@ -68,4 +73,5 @@ data class CollectionMeetingCalendar(
     var lastUpdatedByUserId: Int? = null,
 
     var lastUpdatedByUsername: String? = null,
+
 ) : Parcelable

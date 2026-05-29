@@ -33,6 +33,7 @@ import com.mifos.core.ui.components.ResultStatus
 import com.mifos.core.ui.util.BaseViewModel
 import com.mifos.core.ui.util.imageToByteArray
 import com.mifos.core.ui.util.toDateString
+import com.mifos.feature.client.clientDetailsProfile.ClientProfileDetailsEvent.*
 import com.mifos.feature.client.clientDetailsProfile.components.ClientProfileDetailsActionItem
 import com.mifos.room.entities.client.ClientEntity
 import kotlinx.coroutines.flow.update
@@ -59,6 +60,8 @@ internal class ClientProfileDetailsViewModel(
 ) {
 
     private val route = savedStateHandle.toRoute<ClientProfileDetailsRoute>()
+    val profileImage: ByteArray? = null
+
 
     init {
         getClientAndObserveNetwork()
@@ -69,11 +72,7 @@ internal class ClientProfileDetailsViewModel(
         loadClientDetailsAndImage(route.id)
     }
 
-    /**
-     * Fetches both client details and profile image.
-     *
-     * @param clientId ID of the client whose details need to be fetched.
-     */
+
     private fun loadClientDetailsAndImage(clientId: Int) {
         // Fetch client details
         viewModelScope.launch {
@@ -115,15 +114,14 @@ internal class ClientProfileDetailsViewModel(
                     is DataState.Success -> mutableStateFlow.update {
                         it.copy(profileImage = imageToByteArray(result.data))
                     }
+
                     else -> Unit
                 }
             }
         }
     }
 
-    /**
-     * Observes the network connectivity status and updates state accordingly.
-     */
+
     private fun observeNetwork() {
         viewModelScope.launch {
             networkMonitor.isOnline.collect { isConnected ->
@@ -200,7 +198,7 @@ internal class ClientProfileDetailsViewModel(
                         )
                     }
                 } else {
-                    sendEvent(ClientProfileDetailsEvent.OnActionClick(action.action))
+                    sendEvent(OnActionClick(action.action))
                 }
             }
             ClientProfileDetailsAction.OnRetry -> getClientAndObserveNetwork()
@@ -223,6 +221,29 @@ internal class ClientProfileDetailsViewModel(
             }
 
             ClientProfileDetailsAction.OnNext -> getClientAndObserveNetwork()
+
+            ClientProfileDetailsAction.RefreshImage -> {
+                viewModelScope.launch {
+                    clientDetailsRepo.getImage(route.id).collect { result ->
+                        when (result) {
+                            is DataState.Success -> mutableStateFlow.update {
+                                it.copy(profileImage = imageToByteArray(result.data))
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+
+            is ClientProfileDetailsAction.UpdateImage -> {
+                mutableStateFlow.update {
+                    it.copy(profileImage = action.image)
+                }
+            }
+
+            is ClientProfileDetailsAction.RefreshClientDetails -> {
+                getClientAndObserveNetwork()   //  IMPORTANT
+            }
         }
     }
 
@@ -240,6 +261,7 @@ internal class ClientProfileDetailsViewModel(
                 dialogState = ClientProfileDetailsState.DialogState.Loading,
             )
         }
+
         val result = clientDetailsRepo.unassignStaff(route.id, state.client!!.staffId)
         when {
             result is DataState.Success -> {
@@ -267,11 +289,12 @@ internal class ClientProfileDetailsViewModel(
  * Contains all values needed to render the UI and manage logic.
  */
 data class ClientProfileDetailsState(
-    val profileImage: ByteArray? = null,
+    var profileImage: ByteArray? = null,
     val client: ClientEntity? = null,
     val dialogState: DialogState? = null,
     val details: List<Map<StringResource, String>> = emptyList(),
     val networkConnection: Boolean = false,
+    val isEkycVerified: Boolean = false,  // ✅ ADD THIS
 ) {
     /**
      * Sealed class representing possible dialog states.
@@ -325,4 +348,24 @@ sealed interface ClientProfileDetailsAction {
     data object ConfirmUnAssignStaff : ClientProfileDetailsAction
 
     data object OnNext : ClientProfileDetailsAction
+    data object RefreshImage : ClientProfileDetailsAction  //  ADD this line
+    object RefreshClientDetails : ClientProfileDetailsAction
+
+    data class UpdateImage(val image: ByteArray) : ClientProfileDetailsAction {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other == null || this::class != other::class) return false
+
+            other as UpdateImage
+
+            if (!image.contentEquals(other.image)) return false
+
+            return true
+        }
+
+        override fun hashCode(): Int {
+            return image.contentHashCode()
+        }
+    }
+
 }

@@ -33,7 +33,7 @@ class CenterListViewModel(
     fun refreshCenterList() {
         _isRefreshing.value = true
         getCenterList()
-        _isRefreshing.value = false
+        //_isRefreshing.value = false , If we do this Statement Immediately, "Before" above Line (method) Execution "Refresh" will False.
     }
 
     private val _centerListUiState = MutableStateFlow<CenterListUiState>(CenterListUiState.Loading)
@@ -52,6 +52,7 @@ class CenterListViewModel(
                 loadCentersFromApi()
             }
         }
+        _isRefreshing.value = false
     }
 
     private fun loadCentersFromApi() = viewModelScope.launch {

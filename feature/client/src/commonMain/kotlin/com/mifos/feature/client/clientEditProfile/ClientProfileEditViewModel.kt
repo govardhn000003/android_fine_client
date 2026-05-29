@@ -112,7 +112,7 @@ internal class ClientProfileEditViewModel(
     private fun uploadImage(id: Int, imageFile: ImageBitmap) = viewModelScope.launch {
         uploadClientImageUseCase(
             id,
-            multipartRequestBody(imageFile.toPlatformFile(id.toString())),
+            multipartRequestBody(false,imageFile.toPlatformFile(id.toString())),
         ).collect { result ->
             when (result) {
                 is DataState.Error -> {
@@ -139,6 +139,41 @@ internal class ClientProfileEditViewModel(
                         )
                     }
                     loadImage(route.id)
+                    // ✅ ADD this line — fires the event so screen sets the flag and navigates back
+                    //  Wait for snackbar to show, then navigate back:
+                    kotlinx.coroutines.delay(1200L)
+                    sendEvent(ClientProfileEditEvent.OnSaveSuccess)  // This Statement for directly "sending" event without Knowing that image is Loaded or Not.
+
+                        //  Wait for image to load first, THEN fire the event
+                    //loadImageAndNotify(route.id)
+
+                }
+            }
+        }
+    }
+
+    // ✅ ADD this new private function below uploadImage:
+    //The current flow has a race condition — sendEvent(OnSaveSuccess) fires immediately while loadImage is still running. So, below method helps us.
+    private fun loadImageAndNotify(clientId: Int) {
+        viewModelScope.launch {
+            clientDetailsRepo.getImage(clientId).collect { result ->
+                when (result) {
+                    is DataState.Success -> {
+                        mutableStateFlow.update {
+                            it.copy(
+                                profileImage = imageToByteArray(result.data),
+                                dialogState = null,
+                            )
+                        }
+                        // ✅ Only fire after image is loaded successfully
+                        sendEvent(ClientProfileEditEvent.OnSaveSuccess)
+                    }
+
+                    is DataState.Loading -> mutableStateFlow.update {
+                        it.copy(dialogState = ClientProfileEditState.DialogState.Loading)
+                    }
+
+                    else -> Unit
                 }
             }
         }

@@ -23,3 +23,10 @@ sealed class GroupLoanAccountUiState {
     data class GroupLoanAccountTemplate(val groupLoanTemplate: GroupLoanTemplate) :
         GroupLoanAccountUiState()
 }
+
+data class GroupLoanFormState(val principal: String = "",
+                              val numberOfRepayments: String = "",
+                              val interestRate: String = "",
+                              val interestRatePerPeriod: String = "",
+                              val repaymentEvery: String = "",
+                              val loanTermFrequency: String = "",)

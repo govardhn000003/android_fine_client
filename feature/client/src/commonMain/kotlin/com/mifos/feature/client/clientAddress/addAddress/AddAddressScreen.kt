@@ -33,20 +33,26 @@ import androidclient.feature.client.generated.resources.feature_client_submit
 import androidclient.feature.client.generated.resources.feature_client_success_title
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -58,19 +64,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.mifos.core.designsystem.component.MifosOutlinedTextField
+import com.mifos.core.designsystem.component.MifosOutlinedTextFieldActionDone
 import com.mifos.core.designsystem.component.MifosScaffold
 import com.mifos.core.designsystem.component.MifosSweetError
 import com.mifos.core.designsystem.component.MifosTextFieldDropdown
@@ -140,6 +152,7 @@ fun ClientAddressDialogs(
                 onclick = { onAction(ClientAddressAction.OnRetry) },
             )
         }
+
         else -> Unit
     }
 }
@@ -163,7 +176,12 @@ private fun AddAddressScaffold(
     var selectedStateProvinceId by rememberSaveable { mutableIntStateOf(0) }
     var selectedCountryName by rememberSaveable { mutableStateOf("") }
     var selectedCountryId by rememberSaveable { mutableIntStateOf(0) }
-    var postalCode by rememberSaveable { mutableStateOf("") }
+    //var postalCode by rememberSaveable { mutableStateOf("") }
+
+    var postalCode by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+    var postalCodeString by rememberSaveable { mutableStateOf("") }
 
     var addressTypeError: String? by rememberSaveable { mutableStateOf(null) }
     var addressLine1Error: String? by rememberSaveable { mutableStateOf(null) }
@@ -172,26 +190,157 @@ private fun AddAddressScaffold(
     var countryError: String? by rememberSaveable { mutableStateOf(null) }
     var postalCodeError: String? by rememberSaveable { mutableStateOf(null) }
 
-    var isSubmitEnabled by rememberSaveable { mutableStateOf(false) }
+    var isSubmitEnabled by rememberSaveable { mutableStateOf(true) }
 
-    LaunchedEffect(key1 = listOf(selectedAddressTypeId, addressLine1, city, selectedStateProvinceId, selectedCountryId, postalCode)) {
-        isSubmitEnabled = areRequiredAddressFieldsFilled(
-            addressTypeId = selectedAddressTypeId,
-            addressLine1 = addressLine1,
-            city = city,
-            stateProvinceId = selectedStateProvinceId,
-            countryId = selectedCountryId,
-            postalCode = postalCode,
-        )
-    }
+    /*
+        LaunchedEffect(key1 = listOf(selectedAddressTypeId, addressLine1, city, selectedStateProvinceId, selectedCountryId, postalCode)) {
+            isSubmitEnabled = areRequiredAddressFieldsFilled(
+                addressTypeId = selectedAddressTypeId,
+                addressLine1 = addressLine1,
+                city = city,
+                stateProvinceId = selectedStateProvinceId,
+                countryId = selectedCountryId,
+                postalCode = postalCode,
+            )
+        }
+    */
     val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
     MifosScaffold(
         title = "Add Address",
         onBackPressed = { onNavigateBack.invoke() },
-        bottomBar = {
-            when (state.addressFormScreenState) {
-                is ClientAddressState.AddressFormScreenState.ShowAddressForm -> {
+    ) { paddingValues ->
+        when (state.addressFormScreenState) {
+            is ClientAddressState.AddressFormScreenState.Loading -> MifosProgressIndicator()
+            is ClientAddressState.AddressFormScreenState.ShowAddressForm -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            top = paddingValues.calculateTopPadding(),
+                            //bottom = paddingValues.calculateBottomPadding(),
+                        )
+                        .imePadding(),           // Add this — content moves up when keyboard shows
+                    verticalArrangement = Arrangement.Top,
+                ) {
+                    MifosBreadcrumbNavBar(navController)
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(
+                                // ✅ clickable instead of pointerInput
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,               // No ripple on background
+                            ) {
+                                keyboardController?.hide()       // ✅ Hides keyboard on tap
+                            },
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier
+                                //.weight(1f)
+                                .padding(
+                                    start = DesignToken.padding.large,
+                                    end = DesignToken.padding.large,
+                                ).pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            keyboardController?.hide()
+                                        },
+                                    )
+                                },
+                            //contentPadding = PaddingValues(bottom = 60.dp),// since BottomBar is directly below LazyColumn in Column,
+                        ) {
+                            item {
+                                Text(
+                                    text = stringResource(Res.string.feature_client_add_address),
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = MaterialTheme.typography.labelLarge.fontSize,
+                                    letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                if (isAddressEnabled && state.addressTemplate != null) {
+                                    val sortedAddressTypeOptions =
+                                        state.addressTemplate.addressTypeIdOptions.sortedBy { it.name }
+                                    val sortedCountryOptions =
+                                        state.addressTemplate.countryIdOptions.sortedBy { it.name }
+                                    val sortedStateOptions =
+                                        state.addressTemplate.stateProvinceIdOptions.sortedBy { it.name }
+
+                                    AddressInputTextFields(
+                                        addressLine1 = addressLine1,
+                                        onAddressLine1Change = { addressLine1 = it },
+                                        addressLine2 = addressLine2,
+                                        onAddressLine2Change = { addressLine2 = it },
+                                        addressLine3 = addressLine3,
+                                        onAddressLine3Change = { addressLine3 = it },
+                                        city = city,
+                                        onCityChange = { city = it },
+                                        postalCode = postalCode.text,
+                                        //onPostalCodeChange = { postalCode = it },
+                                        selectedAddressType = selectedAddressType,
+                                        onAddressTypeChanged = { selectedAddressType = it },
+                                        onAddressTypeSelected = { index, value ->
+                                            selectedAddressType = value
+                                            selectedAddressTypeId =
+                                                sortedAddressTypeOptions[index].id
+                                        },
+                                        addressTypeOptions = sortedAddressTypeOptions.map { it.name },
+                                        selectedStateName = selectedStateName,
+                                        onStateNameChanged = { selectedStateName = it },
+                                        onStateSelected = { index, value ->
+                                            selectedStateName = value
+                                            selectedStateProvinceId = sortedStateOptions[index].id
+                                        },
+                                        stateOptions = sortedStateOptions.map { it.name },
+
+                                        selectedCountryName = selectedCountryName,
+                                        onCountryNameChanged = { selectedCountryName = it },
+                                        onCountrySelected = { index, value ->
+                                            selectedCountryName = value
+                                            selectedCountryId = sortedCountryOptions[index].id
+                                        },
+                                        countryOptions = sortedCountryOptions.map { it.name },
+                                        addressTypeError = addressTypeError,
+                                        addressLineError = addressLine1Error,
+                                        cityError = cityError,
+                                        stateProvinceError = stateProvinceError,
+                                        countryError = countryError,
+                                        postalCodeError = postalCodeError,
+                                    )
+
+                                    // Last Element
+                                    MifosOutlinedTextFieldActionDone(
+                                        //  Required
+                                        value = postalCode,                        // TextFieldValue
+                                        onValueChanged = { postalCode = it
+                                            postalCodeString = it.text},      // (TextFieldValue) -> Unit
+                                        label = stringResource(Res.string.feature_client_postal_code),
+
+                                        //  Optional
+                                        modifier = Modifier,                       // default already has fillMaxWidth + padding
+                                        maxLines = 1,                              // default = 1
+                                        singleLine = true,                         // default = true
+                                        icon = null,                               // ImageVector? — leading icon
+                                        visualTransformation = VisualTransformation.None,
+                                        trailingIcon = null,                       // @Composable (() -> Unit)?
+                                        error = postalCodeError,                   // String? — shows error below field
+                                        shape = RoundedCornerShape(14.dp),   // small radius
+                                        keyboardType = KeyboardType.Number,
+                                        //focusedBorderThickness = 0.6.dp,
+                                        //unfocusedBorderThickness = 0.6.dp,
+/*                                        keyboardActions = KeyboardActions(
+                                            onDone = {
+                                                focusManager.clearFocus()  // ✅ Hides keyboard on Done press
+                                            }
+                                        ),*/
+                                        )
+                                }
+                            }
+                        }
+                    }
                     AddAddressFormBottomBar(
                         onCancelClick = { onNavigateBack.invoke() },
                         onSubmitClick = {
@@ -201,10 +350,9 @@ private fun AddAddressScaffold(
                                 city = city,
                                 stateProvinceId = selectedStateProvinceId,
                                 countryId = selectedCountryId,
-                                postalCode = postalCode,
+                                postalCode = postalCodeString,
                                 scope = scope,
                             )
-
                             addressTypeError = addressErrors.addressTypeError
                             addressLine1Error = addressErrors.addressLine1Error
                             cityError = addressErrors.cityError
@@ -222,7 +370,7 @@ private fun AddAddressScaffold(
                                         city = city,
                                         stateProvinceId = selectedStateProvinceId,
                                         countryId = selectedCountryId,
-                                        postalCode = postalCode,
+                                        postalCode = postalCodeString,
                                     ),
                                 )
                             }
@@ -230,100 +378,17 @@ private fun AddAddressScaffold(
                         isSubmitEnabled = isSubmitEnabled,
                     )
                 }
-                else -> Unit
-            }
-        },
-    ) { paddingValues ->
-        when (state.addressFormScreenState) {
-            is ClientAddressState.AddressFormScreenState.Loading -> MifosProgressIndicator()
-            is ClientAddressState.AddressFormScreenState.ShowAddressForm -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            top = paddingValues.calculateTopPadding(),
-                            bottom = paddingValues.calculateBottomPadding(),
-                        )
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    keyboardController?.hide()
-                                },
-                            )
-                        },
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    MifosBreadcrumbNavBar(navController)
-                    LazyColumn(
-                        modifier = Modifier.padding(
-                            start = DesignToken.padding.large,
-                            end = DesignToken.padding.large,
-                        ),
-                    ) {
-                        item {
-                            Text(
-                                text = stringResource(Res.string.feature_client_add_address),
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = MaterialTheme.typography.labelLarge.fontSize,
-                                letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            if (isAddressEnabled && state.addressTemplate != null) {
-                                val sortedAddressTypeOptions = state.addressTemplate.addressTypeIdOptions.sortedBy { it.name }
-                                val sortedCountryOptions = state.addressTemplate.countryIdOptions.sortedBy { it.name }
-                                val sortedStateOptions = state.addressTemplate.stateProvinceIdOptions.sortedBy { it.name }
-
-                                AddressInputTextFields(
-                                    addressLine1 = addressLine1,
-                                    onAddressLine1Change = { addressLine1 = it },
-                                    addressLine2 = addressLine2,
-                                    onAddressLine2Change = { addressLine2 = it },
-                                    addressLine3 = addressLine3,
-                                    onAddressLine3Change = { addressLine3 = it },
-                                    city = city,
-                                    onCityChange = { city = it },
-                                    postalCode = postalCode,
-                                    onPostalCodeChange = { postalCode = it },
-                                    selectedAddressType = selectedAddressType,
-                                    onAddressTypeChanged = { selectedAddressType = it },
-                                    onAddressTypeSelected = { index, value ->
-                                        selectedAddressType = value
-                                        selectedAddressTypeId = sortedAddressTypeOptions[index].id
-                                    },
-                                    addressTypeOptions = sortedAddressTypeOptions.map { it.name },
-                                    selectedStateName = selectedStateName,
-                                    onStateNameChanged = { selectedStateName = it },
-                                    onStateSelected = { index, value ->
-                                        selectedStateName = value
-                                        selectedStateProvinceId = sortedStateOptions[index].id
-                                    },
-                                    stateOptions = sortedStateOptions.map { it.name },
-
-                                    selectedCountryName = selectedCountryName,
-                                    onCountryNameChanged = { selectedCountryName = it },
-                                    onCountrySelected = { index, value ->
-                                        selectedCountryName = value
-                                        selectedCountryId = sortedCountryOptions[index].id
-                                    },
-                                    countryOptions = sortedCountryOptions.map { it.name },
-                                    addressTypeError = addressTypeError,
-                                    addressLineError = addressLine1Error,
-                                    cityError = cityError,
-                                    stateProvinceError = stateProvinceError,
-                                    countryError = countryError,
-                                    postalCodeError = postalCodeError,
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
             is ClientAddressState.AddressFormScreenState.ShowStatusDialog -> {
                 MifosStatusDialog(
                     status = state.addressFormScreenState.status,
                     btnText = stringResource(Res.string.dialog_continue),
-                    onConfirm = { if (state.addressFormScreenState.status == ResultStatus.SUCCESS) onAction(ClientAddressAction.OnNext) else onAction(ClientAddressAction.OnRetry) },
+                    onConfirm = {
+                        if (state.addressFormScreenState.status == ResultStatus.SUCCESS) onAction(
+                            ClientAddressAction.OnNext,
+                        ) else onAction(ClientAddressAction.OnRetry)
+                    },
                     successTitle = stringResource(Res.string.feature_client_success_title),
                     successMessage = stringResource(Res.string.feature_client_create_address_success_message),
                     failureTitle = stringResource(Res.string.feature_client_address_creation_failure_title),
@@ -342,7 +407,12 @@ private fun AddAddressFormBottomBar(
     isSubmitEnabled: Boolean,
 ) {
     Box(
-        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding()  //  Add this — pushes above system nav bar
+            .imePadding(),            //  Add this — pushes above keyboard
+        //modifier = Modifier.background(MaterialTheme.colorScheme.surface),
     ) {
         Row(
             modifier = Modifier
@@ -405,6 +475,7 @@ private fun AddAddressFormBottomBar(
     }
 }
 
+
 @Composable
 private fun AddressInputTextFields(
     addressLine1: String,
@@ -416,7 +487,7 @@ private fun AddressInputTextFields(
     city: String,
     onCityChange: (String) -> Unit,
     postalCode: String,
-    onPostalCodeChange: (String) -> Unit,
+    //onPostalCodeChange: (String) -> Unit,
     selectedAddressType: String,
     onAddressTypeChanged: (String) -> Unit,
     onAddressTypeSelected: (Int, String) -> Unit,
@@ -436,7 +507,8 @@ private fun AddressInputTextFields(
     countryError: String?,
     postalCodeError: String?,
 ) {
-    Column {
+
+    Column() {
         MifosTextFieldDropdown(
             value = selectedAddressType,
             onValueChanged = onAddressTypeChanged,
@@ -446,6 +518,7 @@ private fun AddressInputTextFields(
             readOnly = true,
             errorMessage = addressTypeError,
         )
+
 
         MifosOutlinedTextField(
             value = addressLine1,
@@ -503,6 +576,7 @@ private fun AddressInputTextFields(
             errorMessage = countryError,
         )
 
+/*
         MifosOutlinedTextField(
             value = postalCode,
             onValueChange = onPostalCodeChange,
@@ -510,6 +584,7 @@ private fun AddressInputTextFields(
             error = postalCodeError,
             keyboardType = KeyboardType.Number,
         )
+*/
     }
 }
 
@@ -582,11 +657,11 @@ private fun areRequiredAddressFieldsFilled(
     postalCode: String,
 ): Boolean {
     return addressTypeId > 0 &&
-        addressLine1.isNotBlank() &&
-        city.isNotBlank() &&
-        stateProvinceId > 0 &&
-        countryId > 0 &&
-        postalCode.isNotBlank()
+            addressLine1.isNotBlank() &&
+            city.isNotBlank() &&
+            stateProvinceId > 0 &&
+            countryId > 0 &&
+            postalCode.isNotBlank()
 }
 
 private fun validateFields(

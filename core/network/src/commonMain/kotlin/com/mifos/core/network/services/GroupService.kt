@@ -11,6 +11,9 @@ package com.mifos.core.network.services
 
 import com.mifos.core.common.utils.Page
 import com.mifos.core.model.objects.clients.ActivatePayload
+import com.mifos.core.model.objects.groups.GetAllGroupsIdFilterResponse
+import com.mifos.core.model.objects.groups.TransferClientsResponse
+import com.mifos.core.model.objects.groups.TransferGroupClientsPayload
 import com.mifos.core.model.objects.responses.SaveResponse
 import com.mifos.room.basemodel.APIEndPoint
 import com.mifos.room.entities.accounts.GroupAccounts
@@ -54,6 +57,26 @@ interface GroupService {
 
     @GET(APIEndPoint.GROUPS + "/{groupId}/accounts")
     suspend fun getGroupAccounts(@Path("groupId") groupId: Int): GroupAccounts
+
+    // Transfer Group Clients.
+    @POST("groups/{groupId}")
+    fun transferClientsBetweenGroups(
+        @Path("groupId")
+        sourceGroupId: Int,
+        @Query("command")
+        command: String = "transferClients",
+        @Body
+        payload: TransferGroupClientsPayload,
+    ): Flow<TransferClientsResponse>
+
+    // Get Groups By Name, Id
+    @GET("groups")
+    fun getAllGroupsFilterByIdName(
+
+        @Query("fields")
+        fields: String = "id,name",
+
+        ): Flow<List<GetAllGroupsIdFilterResponse>>
 
     /**
      * This is the service to activate the Group

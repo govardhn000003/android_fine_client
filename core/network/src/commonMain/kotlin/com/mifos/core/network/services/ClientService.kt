@@ -24,11 +24,13 @@ import com.mifos.core.network.model.ClientCloseTemplateResponse
 import com.mifos.core.network.model.CollateralItem
 import com.mifos.core.network.model.CollateralItemResult
 import com.mifos.core.network.model.GetClientsPageItemsResponse
+import com.mifos.core.network.model.OtpDeliveryResponse
 import com.mifos.core.network.model.PinpointLocationActionResponse
 import com.mifos.core.network.model.PostAuthenticationRequest
 import com.mifos.core.network.model.PostAuthenticationResponse
 import com.mifos.core.network.model.PostClientAddressRequest
 import com.mifos.core.network.model.PostClientAddressResponse
+import com.mifos.core.network.model.TwoFactorTokenResponse
 import com.mifos.room.basemodel.APIEndPoint
 import com.mifos.room.entities.accounts.ClientAccounts
 import com.mifos.room.entities.client.AddressConfiguration
@@ -39,17 +41,22 @@ import com.mifos.room.entities.templates.clients.ClientsTemplateEntity
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
+import de.jensklingenberg.ktorfit.http.Header
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.PUT
 import de.jensklingenberg.ktorfit.http.Path
 import de.jensklingenberg.ktorfit.http.Query
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.cio.Response
+import de.jensklingenberg.ktorfit.http.*
 import kotlinx.coroutines.flow.Flow
 
 /**
  * @author fomenkoo
  */
+
+
 interface ClientService {
 
     @POST("authentication")
@@ -57,6 +64,20 @@ interface ClientService {
         @Body postAuthenticationRequest: PostAuthenticationRequest,
         @Query("returnClientList") returnClientList: Boolean? = false,
     ): PostAuthenticationResponse
+
+    @POST("twofactor")
+    suspend fun requestOtp(
+        @Header("Authorization") authHeader: String,
+        //@Header("Fineract-Platform-TenantId") tenantId: String = "default",
+        @Query("deliveryMethod") deliveryMethod: String = "email",
+    ): OtpDeliveryResponse
+
+    @POST("twofactor/validate")
+    suspend fun validateOtp(
+        @Header("Authorization") authHeader: String,
+        //@Header("Fineract-Platform-TenantId") tenantId: String = "default",
+        @Query("token") otpToken: String,
+    ): TwoFactorTokenResponse
 
     /**
      * @param b      True Enabling the Pagination of the API
@@ -93,7 +114,7 @@ interface ClientService {
     suspend fun updateClient(
         @Path("clientId") clientId: Int,
         @Body clientPayload: ClientPayloadEntity?,
-    ): ClientEntity?
+    ): HttpResponse
 
     @GET(APIEndPoint.CLIENTS + "/template")
     suspend fun getClientTemplate(): ClientsTemplateEntity

@@ -86,6 +86,7 @@ internal fun NewIndividualCollectionSheetScreen(
 
     NewIndividualCollectionSheetScreen(
         state = state,
+        viewModel =  viewModel,
         getStaffList = {
             viewModel.getStaffList(it)
         },
@@ -108,6 +109,7 @@ internal fun NewIndividualCollectionSheetScreen(
 @Composable
 internal fun NewIndividualCollectionSheetScreen(
     state: NewIndividualCollectionSheetUiState,
+    viewModel: NewIndividualCollectionSheetViewModel,
     getStaffList: (Int) -> Unit,
     generateCollection: (Int, Int, String) -> Unit,
     modifier: Modifier = Modifier,
@@ -133,19 +135,39 @@ internal fun NewIndividualCollectionSheetScreen(
             }
         },
     )
+
     var individualCollectionSheet by rememberSaveable {
         mutableStateOf<IndividualCollectionSheet?>(
             null,
         )
     }
 
+    var hasGeneratedCollectionSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     LaunchedEffect(key1 = state.error) {
         state.error?.let { snackbarHostState.showSnackbar(it) }
     }
 
+/*  //With this code, Dialog visibility state became stale, when Staff Changed, without going back from this Screen.
+
     LaunchedEffect(key1 = state.individualCollectionSheet) {
         state.individualCollectionSheet?.let {
             individualCollectionSheet = it
+            showCollectionSheetDialog = true
+        }
+    }
+*/
+
+    LaunchedEffect(state.individualCollectionSheet) {
+
+        state.individualCollectionSheet?.let {
+
+            individualCollectionSheet = it
+            // Mark generated successfully
+            //hasGeneratedCollectionSheet = true
+            // Open dialog
             showCollectionSheetDialog = true
         }
     }
@@ -167,6 +189,8 @@ internal fun NewIndividualCollectionSheetScreen(
                             showDatePicker = false
                             datePickerState.selectedDateMillis?.let {
                                 repaymentDate = it
+                                    // Changing the previously Generated Collection Sheet to null.
+                                individualCollectionSheet = null
                             }
                         },
                     ) { Text(stringResource(Res.string.feature_collection_sheet_select)) }
@@ -227,13 +251,21 @@ internal fun NewIndividualCollectionSheetScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
+
                 MifosTextFieldDropdown(
                     value = selectedOffice,
                     onValueChanged = {
                         selectedOffice = it
                         selectedStaff = ""
+
                     },
                     onOptionSelected = { index, value ->
+                        // Make the Collection Sheet to null if previously generated.
+                        //individualCollectionSheet = null
+                        viewModel.clearCollectionSheet()
+                        hasGeneratedCollectionSheet = false
+                        showCollectionSheetDialog = false
+
                         state.officeList[index].id.let {
                             getStaffList(it)
                             officeId = it
@@ -245,6 +277,7 @@ internal fun NewIndividualCollectionSheetScreen(
                     options = state.officeList.map { it.name.toString() },
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+
                 MifosDatePickerTextField(
                     value = DateHelper.getDateAsStringFromLong(repaymentDate),
                     label = stringResource(Res.string.feature_collection_sheet_repayment_date),
@@ -252,13 +285,21 @@ internal fun NewIndividualCollectionSheetScreen(
                         showDatePicker = true
                     },
                 )
+
                 Spacer(modifier = Modifier.height(8.dp))
+
                 MifosTextFieldDropdown(
                     value = selectedStaff,
                     onValueChanged = {
                         selectedStaff = it
                     },
                     onOptionSelected = { index, value ->
+
+                            // Make the Collection Sheet to null if previously generated.
+                        viewModel.clearCollectionSheet()
+                        hasGeneratedCollectionSheet = false
+                        showCollectionSheetDialog = false
+
                         state.staffList[index].id?.let {
                             staffId = it
                         }
@@ -267,6 +308,7 @@ internal fun NewIndividualCollectionSheetScreen(
                     label = stringResource(Res.string.feature_collection_sheet_staff),
                     options = state.staffList.map { it.displayName.toString() },
                 )
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth(),
@@ -275,6 +317,18 @@ internal fun NewIndividualCollectionSheetScreen(
                     MifosButton(
                         onClick = {
                             keyboardController?.hide()
+                                // Already generated once
+/*
+                            if (hasGeneratedCollectionSheet) {
+                                showCollectionSheetDialog = true
+                                return@MifosButton
+                            }
+*/
+                            if ( state.individualCollectionSheet != null && !showCollectionSheetDialog ) {
+                                showCollectionSheetDialog = true
+                                return@MifosButton
+                            }
+
                             generateCollection(
                                 officeId,
                                 staffId,
@@ -285,7 +339,7 @@ internal fun NewIndividualCollectionSheetScreen(
                             .weight(1f)
                             .padding(16.dp),
                         contentPadding = PaddingValues(),
-                        enabled = selectedOffice != "",
+                        enabled = selectedOffice.isNotEmpty() //&& individualCollectionSheet == null //selectedOffice != "",
                     ) {
                         Text(
                             text = stringResource(Res.string.feature_collection_sheet_generate),
@@ -297,7 +351,10 @@ internal fun NewIndividualCollectionSheetScreen(
                             selectedOffice = ""
                             repaymentDate = Clock.System.now().toEpochMilliseconds()
                             selectedStaff = ""
-                            individualCollectionSheet = null
+                            viewModel.clearCollectionSheet()
+                            //individualCollectionSheet = null
+                            hasGeneratedCollectionSheet = false
+                            showCollectionSheetDialog = false
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -344,6 +401,7 @@ private fun CollectionSheetDialogContent(
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
+
                 Row {
                     Text(
                         text = stringResource(Res.string.feature_collection_sheet_date),
@@ -397,6 +455,7 @@ private fun CollectionSheetDialogContent(
 @Composable
 private fun NewIndividualCollectionSheetPreview() {
     Column {
+/*
         NewIndividualCollectionSheetScreen(
             state = NewIndividualCollectionSheetUiState(staffList = sampleStaffList),
             getStaffList = {},
@@ -406,6 +465,7 @@ private fun NewIndividualCollectionSheetPreview() {
         )
         NewIndividualCollectionSheetScreen(
             state = NewIndividualCollectionSheetUiState(officeList = sampleOfficeList),
+            viewModel = ,
             getStaffList = {},
             generateCollection = { _, _, _ ->
             },
@@ -432,6 +492,7 @@ private fun NewIndividualCollectionSheetPreview() {
             },
             onDetail = { _, _ -> },
         )
+*/
     }
 }
 

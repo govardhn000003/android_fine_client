@@ -17,6 +17,7 @@ import com.mifos.core.network.GenericResponse
 import com.mifos.core.network.datamanager.DataManagerLoan
 import com.mifos.room.entities.templates.loans.LoanTransactionTemplate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 /**
  * Created by Aditya Gupta on 10/08/23.
@@ -33,11 +34,25 @@ class LoanAccountDisbursementRepositoryImp(
             .asDataStateFlow()
     }
 
-    override fun disburseLoan(
+    /*override fun disburseLoan(
         loanId: Int,
         loanDisbursement: LoanDisbursement?,
     ): Flow<DataState<GenericResponse>> {
         return dataManagerLoan.disburseLoan(loanId, loanDisbursement)
             .asDataStateFlow()
+    }*/
+
+    //  AFTER
+    override fun disburseLoan(
+        loanId: Int,
+        loanDisbursement: LoanDisbursement?,
+    ): Flow<DataState<GenericResponse>> = flow {
+        emit(DataState.Loading)
+        try {
+            val response = dataManagerLoan.disburseLoan(loanId, loanDisbursement)
+            emit(DataState.Success(response))
+        } catch (e: Exception) {
+            emit(DataState.Error(e))
+        }
     }
 }

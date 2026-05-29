@@ -37,7 +37,10 @@ import androidclient.feature.loan.generated.resources.feature_loan_select
 import androidclient.feature.loan.generated.resources.feature_loan_submission_date
 import androidclient.feature.loan.generated.resources.feature_loan_submit
 import androidclient.feature.loan.generated.resources.feature_loan_term
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -47,14 +50,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -84,6 +90,7 @@ import com.mifos.core.designsystem.component.MifosSweetError
 import com.mifos.core.designsystem.component.MifosTextFieldDropdown
 import com.mifos.core.model.objects.payloads.GroupLoanPayload
 import com.mifos.core.model.objects.template.loan.GroupLoanTemplate
+import com.mifos.core.model.objects.template.loan.TransactionProcessingStrategyOptions
 import com.mifos.core.ui.components.MifosProgressIndicator
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -101,12 +108,25 @@ internal fun GroupLoanAccountScreen(
 ) {
     val state by viewModel.groupLoanAccountUiState.collectAsStateWithLifecycle()
     val loanProducts by viewModel.loanProducts.collectAsStateWithLifecycle()
+    val isTemplateLoading by viewModel.isTemplateLoading.collectAsStateWithLifecycle()
+
+    /*
+        LaunchedEffect(loanProducts) {
+
+            if (loanProducts.isNotEmpty()) {  // This Code Triggers Multiple Times Un-necessarily.
+                loanProducts[0].id?.let { viewModel.loadGroupLoansAccountTemplate(it) }
+            }
+
+        }
+    */
+    /*val hasLoadedTemplate = rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(loanProducts) {
-        if (loanProducts.isNotEmpty()) {
+        if (loanProducts.isNotEmpty() && !hasLoadedTemplate.value) {
+            hasLoadedTemplate.value = true
             loanProducts[0].id?.let { viewModel.loadGroupLoansAccountTemplate(it) }
         }
-    }
+    }*/
 
     LaunchedEffect(Unit) {
         viewModel.loadAllLoans()
@@ -115,6 +135,7 @@ internal fun GroupLoanAccountScreen(
     GroupLoanAccountScreen(
         groupId = viewModel.groupId,
         state = state,
+        isTemplateLoading = isTemplateLoading,
         onBackPressed = onBackPressed,
         loanProducts = loanProducts,
         onRetry = {
@@ -133,6 +154,7 @@ internal fun GroupLoanAccountScreen(
 internal fun GroupLoanAccountScreen(
     groupId: Int,
     state: GroupLoanAccountUiState,
+    isTemplateLoading: Boolean,  // new param
     loanProducts: List<com.mifos.core.model.objects.organisations.LoanProducts>,
     onBackPressed: () -> Unit,
     onRetry: () -> Unit,
@@ -147,6 +169,7 @@ internal fun GroupLoanAccountScreen(
         onBackPressed = onBackPressed,
         snackbarHostState = snackbarHostState,
     ) { paddingValues ->
+
         Column(
             modifier = Modifier
                 .padding(paddingValues),
@@ -156,6 +179,7 @@ internal fun GroupLoanAccountScreen(
                     GroupLoanAccountContent(
                         groupId = groupId,
                         productLoans = loanProducts,
+                        isTemplateLoading = isTemplateLoading,  // pass it down
                         loanTemplate = state.groupLoanTemplate,
                         onLoanProductSelected = onLoanProductSelected,
                         createLoanAccount = createLoanAccount,
@@ -176,7 +200,8 @@ internal fun GroupLoanAccountScreen(
                 }
 
                 is GroupLoanAccountUiState.GroupLoanAccountCreatedSuccessfully -> {
-                    val message = stringResource(Res.string.feature_loan_account_created_successfully)
+                    val message =
+                        stringResource(Res.string.feature_loan_account_created_successfully)
                     scope.launch {
                         snackbarHostState.showSnackbar(
                             message = message,
@@ -195,11 +220,43 @@ private fun GroupLoanAccountContent(
     groupId: Int,
     productLoans: List<com.mifos.core.model.objects.organisations.LoanProducts>,
     loanTemplate: GroupLoanTemplate,
+    isTemplateLoading: Boolean,
     onLoanProductSelected: (Int) -> Unit,
     createLoanAccount: (GroupLoanPayload) -> Unit,
 ) {
     var selectedLoanProduct by rememberSaveable { mutableStateOf("") }
     var selectedLoanProductId by rememberSaveable { mutableIntStateOf(0) }
+
+    //  Place it exactly here — after the two rememberSaveable above
+    var formState by remember {
+        mutableStateOf(
+            GroupLoanFormState(
+                principal =
+                    loanTemplate.principal?.toString() ?: "",
+
+                numberOfRepayments =
+                    loanTemplate.numberOfRepayments?.toString() ?: "",
+
+                interestRatePerPeriod =
+                    loanTemplate.interestRatePerPeriod?.toString() ?: "",
+
+                repaymentEvery =
+                    loanTemplate.repaymentEvery?.toString() ?: "",
+
+                loanTermFrequency =
+                    loanTemplate.termFrequency?.toString() ?: "",
+            ),
+        )
+    }
+
+    LaunchedEffect(productLoans) {
+        if (productLoans.isNotEmpty() && selectedLoanProduct.isEmpty()) {
+            selectedLoanProduct = productLoans[0].name.toString()
+            selectedLoanProductId = productLoans[0].id ?: 0
+        }
+    }
+
+    // Reset dependent fields when template changes
     var selectedLoanPurpose by rememberSaveable { mutableStateOf("") }
     var selectedLoanPurposeId by rememberSaveable { mutableIntStateOf(0) }
     var selectedLoanOfficer by rememberSaveable { mutableStateOf("") }
@@ -208,7 +265,11 @@ private fun GroupLoanAccountContent(
     var selectedFundId by rememberSaveable { mutableIntStateOf(0) }
 
     var showSubmissionDatePicker by rememberSaveable { mutableStateOf(false) }
-    var submissionDate by rememberSaveable { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
+    var submissionDate by rememberSaveable {
+        mutableLongStateOf(
+            Clock.System.now().toEpochMilliseconds(),
+        )
+    }
     val submissionDatePickerState = rememberDatePickerState(
         initialSelectedDateMillis = submissionDate,
         selectableDates = object : SelectableDates {
@@ -219,7 +280,12 @@ private fun GroupLoanAccountContent(
     )
 
     var showDisbursementDatePicker by rememberSaveable { mutableStateOf(false) }
-    var disbursementDate by rememberSaveable { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
+    var disbursementDate by rememberSaveable {
+        mutableLongStateOf(
+            Clock.System.now().toEpochMilliseconds(),
+        )
+    }
+
     val disbursementDatePickerState = rememberDatePickerState(
         initialSelectedDateMillis = disbursementDate,
         selectableDates = object : SelectableDates {
@@ -230,25 +296,108 @@ private fun GroupLoanAccountContent(
     )
 
     var externalId by rememberSaveable { mutableStateOf("") }
-    var principalAmount by rememberSaveable { mutableStateOf("10000.0") }
-    var numberOfRepayment by rememberSaveable { mutableStateOf("10") }
-    var nominal by rememberSaveable { mutableStateOf("5.0") }
-    var repaidEvery by rememberSaveable { mutableStateOf("2") }
-    var repaidEveryType by rememberSaveable { mutableStateOf("") }
-    var repaidEveryTypeFrequency by rememberSaveable { mutableIntStateOf(0) }
-    var loanTerms by rememberSaveable { mutableStateOf("20") }
-    var loanTermsType by rememberSaveable { mutableStateOf("") }
-    var loanTermsTypeFrequency by rememberSaveable { mutableIntStateOf(0) }
+    var transactionProcessingStrategyCode1 by rememberSaveable { mutableStateOf("") }
 
-    var selectedAmortization by rememberSaveable { mutableStateOf("") }
-    var selectedAmortizationId by rememberSaveable { mutableIntStateOf(0) }
-    var selectedInterestCalculationPeriod by rememberSaveable { mutableStateOf("") }
-    var selectedInterestCalculationPeriodId by rememberSaveable { mutableIntStateOf(0) }
-    var selectedRepaymentStrategy by rememberSaveable { mutableStateOf("") }
-    var selectedRepaymentStrategyId by rememberSaveable { mutableIntStateOf(0) }
-    var selectedInterestTypeMethod by rememberSaveable { mutableStateOf("") }
-    var selectedInterestTypeMethodId by rememberSaveable { mutableIntStateOf(0) }
-    var selectedCalculateExactDaysIn by rememberSaveable { mutableStateOf(false) }
+    //var principalAmount by rememberSaveable { mutableStateOf("10000.0") }
+    //var numberOfRepayment: String by rememberSaveable { mutableStateOf("10") }
+    //var nominal by rememberSaveable { mutableStateOf("5.0") }
+
+    //var repaidEvery by rememberSaveable { mutableStateOf("2") }
+    //var repaidEveryType by rememberSaveable { mutableStateOf("") }
+    //var repaidEveryTypeFrequency by rememberSaveable { mutableIntStateOf(0) }
+
+    // ── Repaid Every frequency type — pre-select from template
+
+    var repaidEveryType by rememberSaveable {
+        mutableStateOf(loanTemplate.repaymentFrequencyType?.value?.toString() ?: "")
+    }
+    var repaidEveryTypeFrequency by rememberSaveable {
+        mutableIntStateOf(loanTemplate.repaymentFrequencyType?.id ?: 0)
+    }
+
+    //var loanTerms by rememberSaveable { mutableStateOf("20") }
+    //var loanTermsType by rememberSaveable { mutableStateOf("") }
+    //var loanTermsTypeFrequency by rememberSaveable { mutableIntStateOf(0) }
+
+    // ── Loan Terms frequency type — pre-select from template
+    /* var loanTerms by rememberSaveable  {
+         mutableStateOf(loanTemplate.termFrequency?.toString() ?: "20")
+     }*/
+    var loanTermsType by rememberSaveable {
+        mutableStateOf(loanTemplate.termPeriodFrequencyType?.value?.toString() ?: "")
+    }
+    var loanTermsTypeFrequency by rememberSaveable {
+        mutableIntStateOf(loanTemplate.termPeriodFrequencyType?.id ?: 0)
+    }
+
+    //var selectedAmortization by rememberSaveable { mutableStateOf("") }
+    //var selectedAmortizationId by rememberSaveable { mutableIntStateOf(0) }
+    // ── Amortization — pre-select from template
+    var selectedAmortization by rememberSaveable {
+        mutableStateOf(loanTemplate.amortizationType?.value?.toString() ?: "")
+    }
+    var selectedAmortizationId by rememberSaveable {
+        mutableIntStateOf(loanTemplate.amortizationType?.id ?: 0)
+    }
+    //var selectedInterestCalculationPeriod by rememberSaveable { mutableStateOf("") }
+    //var selectedInterestCalculationPeriodId by rememberSaveable { mutableIntStateOf(0) }
+    // ── Interest Calculation Period — pre-select from template
+    var selectedInterestCalculationPeriod by rememberSaveable {
+        mutableStateOf(loanTemplate.interestCalculationPeriodType?.value?.toString() ?: "")
+    }
+    var selectedInterestCalculationPeriodId by rememberSaveable {
+        mutableIntStateOf(loanTemplate.interestCalculationPeriodType?.id ?: 0)
+    }
+
+    //var selectedRepaymentStrategy by rememberSaveable { mutableStateOf("") }
+    //var selectedRepaymentStrategyId by rememberSaveable { mutableIntStateOf(1) }  // 0
+    // ── Repayment Strategy — pre-select from template
+    var selectedRepaymentStrategy by rememberSaveable {
+        mutableStateOf(
+            loanTemplate.transactionProcessingStrategyOptions?.get(0)?.name?.toString() ?: "",
+        )
+    }
+    var selectedRepaymentStrategyId by rememberSaveable {
+        mutableIntStateOf(loanTemplate.transactionProcessingStrategyId ?: 1)
+    }
+
+    // ── Interest Type Method — pre-select from template
+    var selectedInterestTypeMethod by rememberSaveable {
+        mutableStateOf(loanTemplate.interestType?.value?.toString() ?: "")
+    }
+    var selectedInterestTypeMethodId by rememberSaveable {
+        mutableIntStateOf(loanTemplate.interestType?.id ?: 0)
+    }
+
+    //var selectedCalculateExactDaysIn by rememberSaveable { mutableStateOf(false) }
+    // ── Checkbox — sync from template
+    var selectedCalculateExactDaysIn by rememberSaveable {
+        mutableStateOf(loanTemplate.isInterestRecalculationEnabled ?: false)
+    }
+
+    // At this point loanTemplate is guaranteed to be the fresh data
+    // ── THIS is the correct place to sync template values ──
+    // loanTemplate is the key: fires ONLY after the new template has arrived
+    LaunchedEffect(loanTemplate) {
+
+        formState = formState.copy(
+
+            principal =
+                loanTemplate.principal?.toString() ?: "",
+
+            numberOfRepayments =
+                loanTemplate.numberOfRepayments?.toString() ?: "",
+
+            interestRatePerPeriod =
+                loanTemplate.interestRatePerPeriod?.toString() ?: "",
+
+            repaymentEvery =
+                loanTemplate.repaymentEvery?.toString() ?: "",
+
+            loanTermFrequency =
+                loanTemplate.termFrequency?.toString() ?: "",
+        )
+    }
 
     if (showSubmissionDatePicker) {
         DatePickerDialog(
@@ -304,7 +453,12 @@ private fun GroupLoanAccountContent(
         }
     }
 
-    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+    //Box(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState())
+            .padding(start = 12.dp, end = 12.dp),
+    ) {
+
         MifosTextFieldDropdown(
             value = selectedLoanProduct,
             onValueChanged = { selectedLoanProduct = it },
@@ -319,6 +473,34 @@ private fun GroupLoanAccountContent(
             options = productLoans.map { it.name.toString() },
             readOnly = true,
         )
+        // Loading Setup
+        AnimatedVisibility(
+            visible = isTemplateLoading,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+                /*modifier = Modifier
+                    .padding(start = 16.dp, end = 16.dp,top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,*/
+            ) {
+
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                )
+
+                /*
+                                    Text(
+                                        text = "Updating template...",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                */
+            }
+        }
 
         loanTemplate.loanPurposeOptions?.let { loanPurposeOptions ->
             MifosTextFieldDropdown(
@@ -399,34 +581,43 @@ private fun GroupLoanAccountContent(
         )
 
         MifosOutlinedTextField(
-            value = principalAmount,
+            value = formState.principal,
             label = stringResource(Res.string.feature_loan_principal),
             onValueChange = {
-                principalAmount = it
+                formState = formState.copy(
+                    principal = it,
+                )
+                //principalAmount = it
             },
             error = null,
             keyboardType = KeyboardType.Number,
         )
 
         MifosOutlinedTextField(
-            value = numberOfRepayment,
+            value = formState.numberOfRepayments,
             label = stringResource(Res.string.feature_loan_number_of_repayments),
             onValueChange = {
-                numberOfRepayment = it
+                formState = formState.copy(
+                    numberOfRepayments = it,
+                )
+                //numberOfRepayment = it
             },
             error = null,
             keyboardType = KeyboardType.Number,
         )
-
+        // Interest rate per period
         Row(verticalAlignment = Alignment.CenterVertically) {
             MifosOutlinedTextField(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 16.dp),
-                value = nominal,
+                value = formState.interestRatePerPeriod,
                 label = stringResource(Res.string.feature_loan_nominal),
                 onValueChange = {
-                    nominal = it
+                    formState = formState.copy(
+                        interestRatePerPeriod = it,
+                    )
+                    //nominal = it
                 },
                 error = null,
                 keyboardType = KeyboardType.Number,
@@ -442,10 +633,13 @@ private fun GroupLoanAccountContent(
                 modifier = Modifier
                     .weight(2f)
                     .padding(start = 16.dp),
-                value = repaidEvery,
+                value = formState.repaymentEvery,
                 label = stringResource(Res.string.feature_loan_repaid_every),
                 onValueChange = {
-                    repaidEvery = it
+                    formState = formState.copy(
+                        repaymentEvery = it,
+                    )
+                    //repaidEvery = it
                 },
                 error = null,
                 keyboardType = KeyboardType.Number,
@@ -475,10 +669,13 @@ private fun GroupLoanAccountContent(
                 modifier = Modifier
                     .weight(2f)
                     .padding(start = 16.dp),
-                value = loanTerms,
+                value = formState.loanTermFrequency,
                 label = stringResource(Res.string.feature_loan_loan_terms),
                 onValueChange = {
-                    loanTerms = it
+                    formState = formState.copy(
+                        loanTermFrequency = it,
+                    )
+                    //loanTerms = it
                 },
                 error = null,
                 keyboardType = KeyboardType.Number,
@@ -583,33 +780,41 @@ private fun GroupLoanAccountContent(
         Button(
             onClick = {
                 val loadPayload = GroupLoanPayload().apply {
-                    isAllowPartialPeriodInterestCalcualtion = selectedCalculateExactDaysIn
+                    //isAllowPartialPeriodInterestCalcualtion = selectedCalculateExactDaysIn
                     amortizationType = selectedAmortizationId
                     this.groupId = groupId
                     dateFormat = "dd MMMM yyyy"
                     expectedDisbursementDate =
-                        DateHelper.getDateAsStringFromLong(
+                        DateHelper.getDateFormatWithSpaceFromLong(
                             disbursementDate,
                         )
                     interestCalculationPeriodType = selectedInterestCalculationPeriodId
-                    loanType = "individual"
+                    loanType = "group" //individual
                     locale = "en"
-                    numberOfRepayments = numberOfRepayment
-                    principal = principalAmount
+                    numberOfRepayments = formState.numberOfRepayments.toIntOrNull() ?: 0
+                    principal = formState.principal.toDoubleOrNull() ?: 0.0
                     productId = selectedLoanProductId
-                    repaymentEvery = repaidEvery
+                    repaymentEvery = formState.repaymentEvery.toIntOrNull() ?: 0
                     submittedOnDate =
-                        DateHelper.getDateAsStringFromLong(submissionDate)
+                        DateHelper.getDateFormatWithSpaceFromLong(submissionDate)
                     loanPurposeId = selectedLoanPurposeId
-                    loanTermFrequency = loanTerms.toInt()
+                    loanTermFrequency =
+                        formState.loanTermFrequency.toIntOrNull() ?: 0//loanTerms.toInt()
                     loanTermFrequencyType = loanTermsTypeFrequency
-                    repaymentFrequencyType = loanTermsTypeFrequency
+                    //repaymentFrequencyType = loanTermsTypeFrequency
                     repaymentFrequencyDayOfWeekType = repaidEveryTypeFrequency
-                    repaymentFrequencyNthDayType = repaidEveryTypeFrequency
-                    transactionProcessingStrategyId = selectedRepaymentStrategyId
+                    //repaymentFrequencyNthDayType = repaidEveryTypeFrequency
+                    //transactionProcessingStrategyId = selectedRepaymentStrategyId
                     interestType = selectedInterestTypeMethodId
-                    interestRatePerPeriod = nominal.toDouble()
+                    interestRatePerPeriod =
+                        formState.interestRatePerPeriod.toDoubleOrNull() ?: 0.0 //nominal.toDouble()
+                    //  FIX: use repaidEveryTypeFrequency NOT loanTermsTypeFrequency
+                    repaymentFrequencyType = repaidEveryTypeFrequency
+                    //  FIX: read strategy code from template, not hardcoded
+                    transactionProcessingStrategyCode =
+                        loanTemplate.transactionProcessingStrategyCode.toString()
                 }
+
                 createLoanAccount(loadPayload)
             },
             modifier = Modifier
@@ -622,7 +827,23 @@ private fun GroupLoanAccountContent(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
     }
+
+    // Overlay loader — shown on top of form during template reload
+    // Does NOT destroy the composable, so selectedLoanProduct stays intact
+    /*
+            if (isTemplateLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MifosProgressIndicator()
+                }
+            }
+    }*/
 }
 
 private class GroupLoanAccountUiStateProvider : PreviewParameterProvider<GroupLoanAccountUiState> {
@@ -643,6 +864,7 @@ private fun GroupLoanAccountScreenPreview(
     GroupLoanAccountScreen(
         groupId = 0,
         state = state,
+        isTemplateLoading = false,  // new param
         loanProducts = emptyList(),
         onBackPressed = {},
         onRetry = {},

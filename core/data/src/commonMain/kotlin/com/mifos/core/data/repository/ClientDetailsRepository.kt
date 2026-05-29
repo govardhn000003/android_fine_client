@@ -30,6 +30,7 @@ interface ClientDetailsRepository {
 
     suspend fun deleteClientImage(clientId: Int)
 
+        // Gets all kinds of Client Accounts(Savings, Loan, Share Accounts.)
     suspend fun getClientAccounts(clientId: Int): ClientAccounts
 
     suspend fun getSavingsAccounts(clientId: Int): List<SavingAccountOption>
@@ -72,4 +73,6 @@ interface ClientDetailsRepository {
         collateralId: Int,
         quantity: String,
     ): DataState<Unit>
+
+    //suspend fun getClientKycStatus(clientId: Int): String?
 }

@@ -9,6 +9,10 @@
  */
 package com.mifos.feature.loan.di
 
+import com.mifos.core.data.repository.LoanAccountApprovalRepository
+import com.mifos.core.data.repository.LoanAccountSummaryRepository
+import com.mifos.core.data.repositoryImp.LoanAccountApprovalRepositoryImp
+import com.mifos.core.data.repositoryImp.LoanAccountSummaryRepositoryImp
 import com.mifos.feature.loan.groupLoanAccount.GroupLoanAccountViewModel
 import com.mifos.feature.loan.loanAccount.LoanAccountViewModel
 import com.mifos.feature.loan.loanAccountSummary.LoanAccountSummaryViewModel
@@ -24,6 +28,15 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val LoanModule = module {
+    // repositories
+    single<LoanAccountApprovalRepository> {
+        LoanAccountApprovalRepositoryImp(get())
+    }
+
+    single<LoanAccountSummaryRepository> {
+        LoanAccountSummaryRepositoryImp(get())
+    }
+
     viewModelOf(::GroupLoanAccountViewModel)
     viewModelOf(::LoanAccountViewModel)
     viewModelOf(::LoanAccountSummaryViewModel)

@@ -57,6 +57,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,42 +88,80 @@ import com.mifos.room.entities.accounts.loans.LoanAccountEntity
 import com.mifos.room.entities.accounts.savings.SavingAccountDepositTypeEntity
 import com.mifos.room.entities.accounts.savings.SavingsAccountEntity
 import com.mifos.room.entities.group.GroupEntity
+import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.ui.tooling.preview.PreviewParameter
 import org.jetbrains.compose.ui.tooling.preview.PreviewParameterProvider
 import org.koin.compose.viewmodel.koinViewModel
 
+
 @Composable
 internal fun GroupDetailsScreen(
     onBackPressed: () -> Unit,
+    groupId: Int,
     addLoanAccount: (Int) -> Unit,
     addSavingsAccount: (groupId: Int, clientId: Int, isGroupAccount: Boolean) -> Unit,
     documents: (Int, String) -> Unit,
-    groupClients: () -> Unit,
+    groupClients: (Int) -> Unit,
     moreGroupInfo: (String, Int) -> Unit,
     notes: (Int, String) -> Unit,
     loanAccountSelected: (Int) -> Unit,
     savingsAccountSelected: (Int, SavingAccountDepositTypeEntity) -> Unit,
     activateGroup: (Int, String) -> Unit,
+        //  Flow from NavGraph
+    groupUpdatedFlow: StateFlow<Boolean>,
+
     viewModel: GroupDetailsViewModel = koinViewModel(),
+    //navController: NavController
 ) {
     val groupId by viewModel.groupId.collectAsStateWithLifecycle()
     val state by viewModel.groupDetailsUiState.collectAsStateWithLifecycle()
     val loanAccounts by viewModel.loanAccounts.collectAsStateWithLifecycle()
     val savingsAccounts by viewModel.savingsAccounts.collectAsStateWithLifecycle()
     val groupAssociateClients by viewModel.groupAssociateClients.collectAsStateWithLifecycle()
-    var groupClientEnable by remember { mutableStateOf(false) }
 
+    //  Use lifecycle to reload when screen comes back into focus, Code removed for this comment.
+
+
+/*
     LaunchedEffect(key1 = groupAssociateClients) {
         if (groupAssociateClients.isNotEmpty() && groupClientEnable) {
-            groupClients()
+            groupClients(groupId)
         }
     }
+*/
 
+
+
+    //  Handle update (ONLY refresh UI), Refresh "On Update".
+    LaunchedEffect(Unit) {
+        groupUpdatedFlow.collect { updated ->
+            if (updated) {
+                viewModel.getGroupDetails(groupId)
+
+            }
+        }
+    }
+            // Initial Page Load Time.
     LaunchedEffect(key1 = true) {
         viewModel.getGroupDetails(groupId)
     }
+
+    /*val currentBackStackEntry by navController.currentBackStackEntryAsState()
+
+LaunchedEffect(currentBackStackEntry) {
+
+    currentBackStackEntry?.savedStateHandle
+        ?.getStateFlow("GROUP_UPDATED", false)
+        ?.collect { updated ->
+            viewModel.getGroupDetails(groupId)
+            //onGroupUpdated()
+        }
+}
+
+*/
+
 
     GroupDetailsScreen(
         state = state,
@@ -137,8 +176,10 @@ internal fun GroupDetailsScreen(
                 MenuItems.ADD_SAVINGS_ACCOUNT -> addSavingsAccount(groupId, 0, true)
                 MenuItems.DOCUMENTS -> documents(groupId, Constants.ENTITY_TYPE_GROUPS)
                 MenuItems.GROUP_CLIENTS -> {
-                    groupClientEnable = true
-                    viewModel.getGroupAssociateClients(groupId)
+                    //groupClientEnable = true
+                    //viewModel.getGroupAssociateClients(groupId)
+                    groupClients(groupId)
+
                 }
 
                 MenuItems.MORE_GROUP_INFO -> moreGroupInfo(Constants.DATA_TABLE_NAME_GROUP, groupId)
@@ -251,6 +292,7 @@ internal fun GroupDetailsScreen(
                 is GroupDetailsUiState.Loading -> MifosProgressIndicator()
 
                 is GroupDetailsUiState.ShowGroup -> {
+
                     GroupDetailsContent(
                         group = state.group,
                         loanAccounts = loanAccounts,

@@ -116,7 +116,7 @@ internal fun LoanAccountSummaryScreen(
     onRepaymentScheduleClicked: (loanId: Int) -> Unit,
     onDocumentsClicked: (loanId: Int) -> Unit,
     onChargesClicked: (loanId: Int) -> Unit,
-    approveLoan: (loadId: Int, loanWithAssociations: LoanWithAssociationsEntity) -> Unit,
+    approveLoan: (Int) -> Unit,/*(loadId: Int, loanWithAssociations: LoanWithAssociationsEntity) -> Unit,*/
     disburseLoan: (loanId: Int) -> Unit,
     onRepaymentClick: (loanWithAssociations: LoanWithAssociationsEntity) -> Unit,
     navController: NavController,
@@ -124,7 +124,8 @@ internal fun LoanAccountSummaryScreen(
 ) {
     val uiState by viewModel.loanAccountSummaryUiState.collectAsStateWithLifecycle()
     val loanAccountNumber = viewModel.loanAccountNumber
-
+    //Logger.d("@@@", Throwable("login: ${result.data}"))
+    //Logger.d("Number", Throwable("loAN: $loanAccountNumber"))
     LaunchedEffect(key1 = Unit) {
         viewModel.loadLoanById()
     }
@@ -143,7 +144,7 @@ internal fun LoanAccountSummaryScreen(
         onRepaymentScheduleClicked = { onRepaymentScheduleClicked.invoke(loanAccountNumber) },
         onDocumentsClicked = { onDocumentsClicked(loanAccountNumber) },
         onChargesClicked = { onChargesClicked(loanAccountNumber) },
-        approveLoan = { approveLoan(loanAccountNumber, it) },
+        approveLoan = { approveLoan(loanAccountNumber/*, it*/) },
         disburseLoan = { disburseLoan(loanAccountNumber) },
         makeRepayment = onRepaymentClick,
         navController = navController,
@@ -160,7 +161,7 @@ internal fun LoanAccountSummaryScreen(
     onRepaymentScheduleClicked: () -> Unit,
     onDocumentsClicked: () -> Unit,
     onChargesClicked: () -> Unit,
-    approveLoan: (loanWithAssociations: LoanWithAssociationsEntity) -> Unit,
+    approveLoan: (Int) -> Unit,
     disburseLoan: () -> Unit,
     makeRepayment: (loanWithAssociations: LoanWithAssociationsEntity) -> Unit,
     navController: NavController,
@@ -245,13 +246,13 @@ internal fun LoanAccountSummaryScreen(
                             onclick = onRetry,
                         )
                     }
-
+                        // This Case Drives the Entire Screen.
                     is LoanAccountSummaryUiState.ShowLoanById -> {
                         val loanWithAssociations = uiState.loanWithAssociations
                         LoanAccountSummaryContent(
                             loanWithAssociations = loanWithAssociations,
                             makeRepayment = { makeRepayment.invoke(loanWithAssociations) },
-                            approveLoan = { approveLoan.invoke(loanWithAssociations) },
+                            approveLoan = { approveLoan.invoke(loanWithAssociations.id)/*approveLoan.invoke(loanWithAssociations)*/ },
                             disburseLoan = disburseLoan,
                             snackbarHostState = snackbarHostState,
                         )
@@ -281,6 +282,8 @@ private fun LoanAccountSummaryContent(
     val clipboardManager = LocalClipboardManager.current
     val message = stringResource(Res.string.feature_loan_loan_rejected_message)
     val loanIdCopiedMessage = stringResource(Res.string.feature_loan_loan_id_copied)
+    //Logger.d("@Loan", Throwable("looon: $summary"))
+
     fun getActualDisbursementDateInStringFormat(): String {
         try {
             return loanWithAssociations.timeline.actualDisbursementDate?.let {
@@ -391,19 +394,19 @@ private fun LoanAccountSummaryContent(
         Row {
             InfoCard(
                 titleText = stringResource(Res.string.feature_loan_total_loan),
-                infoText = summary?.totalExpectedRepayment.toString(),
+                infoText = summary?.totalExpectedRepayment?.toString() ?: "0",
                 modifier = Modifier.fillMaxWidth(0.5f),
             )
             Spacer(modifier = Modifier.width(DesignToken.spacing.medium))
             InfoCard(
                 titleText = stringResource(Res.string.feature_loan_amount_paid),
-                infoText = summary?.totalRepayment.toString(),
+                infoText = summary?.totalRepayment?.toString() ?: "0",
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         InfoCard(
             titleText = stringResource(Res.string.feature_loan_outstanding_balance),
-            infoText = summary?.totalOutstanding.toString(),
+            infoText = summary?.totalOutstanding?.toString() ?: "0.00",
             modifier = Modifier.fillMaxWidth(),
         )
 

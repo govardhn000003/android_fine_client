@@ -191,6 +191,175 @@ private fun UpdateDefaultAccountDialogs(
                 onRetry = { onAction(UpdateDefaultAccountAction.OnRetry) },
             )
         }
+
+        is UpdateDefaultAccountState.DialogState.ShowStatusDialog -> {
+            MifosStatusDialog(
+                status = state.dialogState.status,
+                btnText = stringResource(Res.string.dialog_continue),
+                onConfirm = {
+                    when (state.dialogState.status) {
+                        ResultStatus.SUCCESS -> {
+                            onAction(UpdateDefaultAccountAction.OnNext)
+                        }
+
+                        ResultStatus.FAILURE -> {
+                            onAction(UpdateDefaultAccountAction.Dismiss)
+                        }
+                    }
+                },
+                successTitle = stringResource(Res.string.update_default_account_success_title),
+                successMessage = stringResource(Res.string.update_default_account_success_message),
+                failureTitle = stringResource(Res.string.update_default_account_failure_title),
+                failureMessage = state.dialogState.msg,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        null -> Unit
+    }
+
+}
+
+/*
+@Composable
+internal fun UpdateDefaultAccountScreen(
+    onNavigateBack: () -> Unit,
+    navController: NavController,
+    onNavigateNext: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: UpdateDefaultAccountViewModel = koinViewModel(),
+) {
+    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+
+    EventsEffect(viewModel.eventFlow) { event ->
+        when (event) {
+            UpdateDefaultAccountEvent.NavigateBack -> onNavigateBack()
+            UpdateDefaultAccountEvent.NavigateNext -> onNavigateNext(state.id)
+        }
+    }
+
+    UpdateDefaultAccountScaffold(
+        state = state,
+        onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
+        modifier = modifier,
+        navController = navController,
+    )
+    UpdateDefaultAccountDialogs(
+        state = state,
+        onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
+    )
+}
+
+@Composable
+private fun UpdateDefaultAccountScaffold(
+    state: UpdateDefaultAccountState,
+    navController: NavController,
+    onAction: (UpdateDefaultAccountAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MifosScaffold(
+        title = stringResource(Res.string.update_default_account_title),
+        onBackPressed = { onAction(UpdateDefaultAccountAction.NavigateBack) },
+        modifier = modifier,
+    ) { paddingValues ->
+
+        if (state.dialogState != UpdateDefaultAccountState.DialogState.Loading &&
+            state.dialogState !is UpdateDefaultAccountState.DialogState.ShowStatusDialog
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+            ) {
+                MifosBreadcrumbNavBar(navController)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = DesignToken.padding.large),
+                ) {
+                    if (state.accounts.isNotEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.update_default_account_title),
+                            style = MifosTypography.labelLargeEmphasized,
+                        )
+                        Spacer(Modifier.height(DesignToken.padding.largeIncreased))
+
+                        MifosTextFieldDropdown(
+                            value = state.accounts[state.currentSelectedIndex].accountNo,
+                            onValueChanged = {},
+                            onOptionSelected = { index, _ ->
+                                onAction(UpdateDefaultAccountAction.OptionChanged(index))
+                            },
+                            options = state.accounts.map { it.accountNo },
+                            label = stringResource(Res.string.update_default_account_choose),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        Spacer(Modifier.height(DesignToken.padding.largeIncreased))
+
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            MifosOutlinedButton(
+                                onClick = { onAction(UpdateDefaultAccountAction.NavigateBack) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = MifosIcons.ChevronLeft,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(DesignToken.sizes.iconAverage),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(Res.string.btn_back),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MifosTypography.labelLarge,
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.padding(DesignToken.padding.small))
+                            MifosTextButton(
+                                onClick = { onAction(UpdateDefaultAccountAction.OnSave) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = MifosIcons.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(DesignToken.sizes.iconAverage),
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(Res.string.btn_submit),
+                                        style = MifosTypography.labelLarge,
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    } else {
+                        Text("No Savings Accounts found for this client")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateDefaultAccountDialogs(
+    state: UpdateDefaultAccountState,
+    onAction: (UpdateDefaultAccountAction) -> Unit,
+) {
+    when (state.dialogState) {
+        is UpdateDefaultAccountState.DialogState.Loading -> MifosProgressIndicator()
+        is UpdateDefaultAccountState.DialogState.Error -> {
+            MifosErrorComponent(
+                isNetworkConnected = state.networkConnection,
+                message = state.dialogState.message,
+                isRetryEnabled = true,
+                onRetry = { onAction(UpdateDefaultAccountAction.OnRetry) },
+            )
+        }
         is UpdateDefaultAccountState.DialogState.ShowStatusDialog -> {
             MifosStatusDialog(
                 status = state.dialogState.status,
@@ -215,3 +384,4 @@ private fun UpdateDefaultAccountDialogs(
         null -> Unit
     }
 }
+*/

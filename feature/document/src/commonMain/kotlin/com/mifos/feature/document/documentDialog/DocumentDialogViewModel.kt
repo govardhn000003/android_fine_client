@@ -73,7 +73,7 @@ class DocumentDialogViewModel(
             repository.createDocument(
                 entityType = entityType,
                 entityId = entityId,
-                file = multipartRequestBody(file, documentName, desciption),
+                file = multipartRequestBody(isMultiFile = false,file, documentName, desciption),
             ).collect { result ->
                 when (result) {
                     is DataState.Error ->
@@ -92,7 +92,7 @@ class DocumentDialogViewModel(
         }
     }
 
-    fun updateDocument(
+/*    fun updateDocument(
         entityType: String,
         entityId: Int,
         documentId: Int,
@@ -105,7 +105,7 @@ class DocumentDialogViewModel(
                 entityType,
                 entityId,
                 documentId,
-                multipartRequestBody(file, documentName, description),
+                multipartRequestBody(isMultiFile = false,file, documentName, description),
             ).collect { result ->
                 when (result) {
                     is DataState.Error ->
@@ -122,5 +122,105 @@ class DocumentDialogViewModel(
                 }
             }
         }
+    }*/
+
+/*
+     fun updateDocument(
+        entityType: String,
+        entityId: Int,
+        documentId: Int,
+        documentName: String,
+        description: String,
+        file: PlatformFile,
+    ) {
+
+        viewModelScope.launch {
+
+            repository.updateDocument(
+                entityType = entityType,
+                entityId = entityId,
+                documentId = documentId,
+
+                file = multipartRequestBody(
+                    isMultiFile = false,
+                    file = file,
+                    documentName = documentName,
+                    description = description,
+                ),
+            ).collect { result ->
+
+                when (result) {
+
+                    is DataState.Error -> {
+
+                        _documentDialogUiState.value =
+                            DocumentDialogUiState.ShowError(result.message)
+                    }
+
+                    DataState.Loading -> {
+
+                        _documentDialogUiState.value =
+                            DocumentDialogUiState.ShowProgressbar
+                    }
+
+                    is DataState.Success -> {
+
+                        _documentDialogUiState.value =
+                            DocumentDialogUiState.ShowDocumentUpdatedSuccessfully
+                    }
+                }
+            }
+        }
     }
+*/
+
+    fun updateDocument(
+        entityType: String,
+        entityId: Int,
+        documentId: Int,
+        documentName: String,
+        description: String,
+        file: PlatformFile,
+    ) {
+
+        viewModelScope.launch {
+
+            repository.updateDocument(
+                entityType,
+                entityId,
+                documentId,
+
+                multipartRequestBody(
+                    isMultiFile = false,
+                    file = file,
+                    name = documentName,
+                    description = description,
+                ),
+
+                ).collect { result ->
+
+                when (result) {
+
+                    is DataState.Error -> {
+
+                        _documentDialogUiState.value =
+                            DocumentDialogUiState.ShowError(result.message)
+                    }
+
+                    DataState.Loading -> {
+
+                        _documentDialogUiState.value =
+                            DocumentDialogUiState.ShowProgressbar
+                    }
+
+                    is DataState.Success -> {
+
+                        _documentDialogUiState.value =
+                            DocumentDialogUiState.ShowDocumentUpdatedSuccessfully
+                    }
+                }
+            }
+        }
+    }
+
 }

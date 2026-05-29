@@ -43,6 +43,7 @@ import com.mifos.core.domain.useCases.GetChargesTemplateUseCase
 import com.mifos.core.domain.useCases.GetCheckerInboxBadgesUseCase
 import com.mifos.core.domain.useCases.GetCheckerTasksUseCase
 import com.mifos.core.domain.useCases.GetClientDetailsUseCase
+import com.mifos.core.domain.useCases.GetClientOnlyUseCase
 import com.mifos.core.domain.useCases.GetClientPinpointLocationsUseCase
 import com.mifos.core.domain.useCases.GetClientSavingsAccountTemplateByProductUseCase
 import com.mifos.core.domain.useCases.GetClientTemplateUseCase
@@ -69,7 +70,7 @@ import com.mifos.core.domain.useCases.GetStaffInOfficeUseCase
 import com.mifos.core.domain.useCases.GetUserPathTrackingUseCase
 import com.mifos.core.domain.useCases.GroupsListPagingDataSource
 import com.mifos.core.domain.useCases.LoadSavingsAccountsAndTemplateUseCase
-import com.mifos.core.domain.useCases.LoginUseCase
+import com.mifos.core.domain.useCases.login.LoginUseCase
 import com.mifos.core.domain.useCases.PasswordValidationUseCase
 import com.mifos.core.domain.useCases.RejectCheckerUseCase
 import com.mifos.core.domain.useCases.RemoveDocumentUseCase
@@ -92,6 +93,7 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
 val UseCaseModule = module {
+        // When we Modify any ViewModel with particular Use-Case, that "UseCase" class must be Registered here.
     factoryOf(::ActivateCenterUseCase)
     factoryOf(::ActivateClientUseCase)
     factoryOf(::ActivateGroupUseCase)
@@ -171,4 +173,5 @@ val UseCaseModule = module {
     factoryOf(::DeleteNoteUseCase)
     factoryOf(::CreateSignatureUseCase)
     factoryOf(::UpdateSignatureUseCase)
+    factoryOf(::GetClientOnlyUseCase)  //
 }

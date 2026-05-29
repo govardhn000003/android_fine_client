@@ -11,18 +11,45 @@ package com.mifos.core.model.objects.account.loan
 
 import com.mifos.core.model.utils.Parcelable
 import com.mifos.core.model.utils.Parcelize
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
-@Parcelize
+@Serializable
 data class LoanDisbursement(
-    var actualDisbursementDate: String? = null,
+    @SerialName("actualDisbursementDate")
+    val actualDisbursementDate: String? = null,
 
-    var note: String? = null,
+    @SerialName("transactionAmount")
+    val transactionAmount: Double? = null,
 
-    var transactionAmount: Double? = null,
+    @SerialName("note")
+    val note: String? = null,
 
-    var paymentId: Int? = null,
+    @SerialName("dateFormat")
+    val dateFormat: String? = null,
 
-    var locale: String? = "en",
+    @SerialName("locale")
+    val locale: String? = null,
 
-    var dateFormat: String? = "dd MMMM yyyy",
-) : Parcelable
+    @SerialName("paymentTypeId")
+    val paymentTypeId: Int? = null,
+
+    @SerialName("fixedEmiAmount")
+    val fixedEmiAmount: Double? = null,
+
+    @SerialName("accountNumber")
+    val accountNumber: String? = null,
+)
+/*
+@Serializable
+data class LoanDisbursement(
+    val actualDisbursementDate: String? = null,
+    val transactionAmount: Double? = null,
+    val note: String? = null,
+    val dateFormat: String? = null,
+    val locale: String? = null,
+    val paymentTypeId: Int? = null,    // renamed from paymentId
+    val fixedEmiAmount: Double? = null, // optional
+    val accountNumber: String? = null,  // optional
+)
+*/

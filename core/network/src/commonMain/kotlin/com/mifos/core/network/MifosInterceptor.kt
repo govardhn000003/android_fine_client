@@ -24,21 +24,68 @@ class MifosInterceptor(
         const val HEADER_TENANT = "Fineract-Platform-TenantId"
         const val HEADER_AUTH = "Authorization"
         private const val CONTENT_TYPE = "Content-Type"
+        // ✅ NEW constant
+        private const val HEADER_TWO_FACTOR = "Fineract-Platform-TwoFactorAccessToken"
+
 
         override val key: AttributeKey<MifosInterceptor> = AttributeKey("MifosInterceptor")
 
-        override fun install(plugin: MifosInterceptor, scope: HttpClient) {
+        /*override fun install(plugin: MifosInterceptor, scope: HttpClient) {
             scope.requestPipeline.intercept(HttpRequestPipeline.State) {
                 val tenant = plugin.repository.getServerConfig.value.tenant
+                val requestUrl = context.url.toString()
                 context.header(CONTENT_TYPE, "application/json")
                 context.header("Accept", "application/json")
                 context.header(HEADER_TENANT, tenant)
 
-                plugin.repository.token?.let { token ->
-                    if (token.isNotEmpty()) {
-                        context.headers[HEADER_AUTH] = token
+                if(!requestUrl.contains("authentication")) {
+                    plugin.repository.token?.let { token ->
+                        if (token.isNotEmpty()) {
+                            context.headers[HEADER_AUTH] = token
+                        }
+                    }
+                    // ✅ NEW — Add 2FA token for all non-auth requests
+                        // Called automatically before EVERY API request.
+                    plugin.repository.twoFactorToken?.let { twoFactorToken ->
+                        if (twoFactorToken.isNotEmpty()) {
+                            context.headers[HEADER_TWO_FACTOR] = twoFactorToken
+                        }
                     }
                 }
+                proceed()
+            }
+        }*/
+
+        override fun install(plugin: MifosInterceptor, scope: HttpClient) {
+            scope.requestPipeline.intercept(HttpRequestPipeline.State) {
+                val tenant = plugin.repository.getServerConfig.value.tenant
+                val requestUrl = context.url.toString()
+
+                context.header(CONTENT_TYPE, "application/json")
+                context.header("Accept", "application/json")
+                context.header(HEADER_TENANT, tenant)
+
+                if (!requestUrl.contains("authentication")) {
+                    //  Only add Authorization if not already set
+                    // This prevents overwriting the manual header from requestOtp
+                    if (context.headers[HEADER_AUTH] == null) {
+                        plugin.repository.token?.let { token ->
+                            if (token.isNotEmpty()) {
+                                context.headers[HEADER_AUTH] = token
+                            }
+                        }
+                    }
+
+                    //  Only add 2FA token for non-twofactor endpoints
+                    if (!requestUrl.contains("twofactor")) {
+                        plugin.repository.twoFactorToken?.let { twoFactorToken ->
+                            if (twoFactorToken.isNotEmpty()) {
+                                context.headers[HEADER_TWO_FACTOR] = twoFactorToken
+                            }
+                        }
+                    }
+                }
+                proceed()
             }
         }
 

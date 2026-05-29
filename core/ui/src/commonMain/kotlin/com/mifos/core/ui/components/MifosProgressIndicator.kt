@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,9 +43,11 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 fun MifosProgressIndicator(
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
+
+    // Full Screen Loader.
     val composition by rememberLottieComposition {
         LottieCompositionSpec.JsonString(
-            Res.readBytes(LottieConstants.LOADING_ANIMATION).decodeToString(),
+            Res.readBytes(LottieConstants.LOADING_CIRCLE_ANIMATION).decodeToString(),
         )
     }
     val progress by animateLottieCompositionAsState(
@@ -53,7 +56,7 @@ fun MifosProgressIndicator(
     )
 
     Box(
-        modifier = modifier
+        modifier = modifier//.size(60.dp).padding(12.dp)
             .background(AppColors.customWhite),
         contentAlignment = Alignment.Center,
     ) {
@@ -63,6 +66,7 @@ fun MifosProgressIndicator(
                 progress = { progress },
             ),
             contentDescription = "Lottie animation",
+            modifier = Modifier.size(100.dp)
         )
     }
 }
@@ -71,9 +75,10 @@ fun MifosProgressIndicator(
 fun MifosProgressIndicatorOverlay(
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
+        // Blocking Overlay Loader.
     val composition by rememberLottieComposition {
         LottieCompositionSpec.JsonString(
-            Res.readBytes(LottieConstants.LOADING_ANIMATION).decodeToString(),
+            Res.readBytes(LottieConstants.LOADING_CIRCLE_ANIMATION).decodeToString(), //LOADING_ANIMATION
         )
     }
     val progress by animateLottieCompositionAsState(
@@ -97,6 +102,7 @@ fun MifosProgressIndicatorOverlay(
                 progress = { progress },
             ),
             contentDescription = "Loading animation",
+            modifier = Modifier.size(100.dp)
         )
     }
 }

@@ -77,7 +77,7 @@ fun MifosTextFieldDropdown(
                     )
                 }
             },
-            modifier = modifier
+            modifier = modifier.fillMaxWidth()
                 .menuAnchor(type = MenuAnchorType.PrimaryEditable, enabled = enabled)
                 .clickable(enabled = readOnly && enabled) { isExpanded = true },
             shape = DesignToken.shapes.medium,

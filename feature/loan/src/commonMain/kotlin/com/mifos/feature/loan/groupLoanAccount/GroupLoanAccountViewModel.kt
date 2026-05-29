@@ -39,8 +39,14 @@ class GroupLoanAccountViewModel(
         MutableStateFlow<GroupLoanAccountUiState>(GroupLoanAccountUiState.Loading)
     val groupLoanAccountUiState = _groupLoanAccountUiState.asStateFlow()
 
-    private val _loanProducts = MutableStateFlow<List<com.mifos.core.model.objects.organisations.LoanProducts>>(emptyList())
+    private val _loanProducts =
+        MutableStateFlow<List<com.mifos.core.model.objects.organisations.LoanProducts>>(emptyList())
     val loanProducts = _loanProducts.asStateFlow()
+
+    // In ViewModel - add a separate flag for template loading
+    private val _isTemplateLoading = MutableStateFlow(false)
+    val isTemplateLoading = _isTemplateLoading.asStateFlow()
+
 
     fun loadAllLoans() = viewModelScope.launch {
         getAllLoanUseCase().collect { result ->
@@ -53,10 +59,38 @@ class GroupLoanAccountViewModel(
                     _groupLoanAccountUiState.value =
                         GroupLoanAccountUiState.Loading
 
-                is DataState.Success -> _loanProducts.value = result.data
+                is DataState.Success -> {
+                    _loanProducts.value = result.data
+                    // Auto-load template for first product here, not in UI
+                    result.data.firstOrNull()?.id?.let {
+                        loadGroupLoansAccountTemplate(it)
+                    }
+                }
             }
         }
     }
+
+    /*
+        fun loadGroupLoansAccountTemplate(productId: Int) =
+            viewModelScope.launch {
+                getGroupLoansAccountTemplateUseCase(groupId, productId).collect { result ->
+                    when (result) {
+                        is DataState.Error ->
+                            _groupLoanAccountUiState.value =
+                                GroupLoanAccountUiState.Error(Res.string.feature_loan_failed_to_load_template)
+
+                        is DataState.Loading -> GroupLoanAccountUiState.Loading
+
+                        is DataState.Success ->
+                            _groupLoanAccountUiState.value =
+                                GroupLoanAccountUiState.GroupLoanAccountTemplate(
+                                    result.data,
+                                )
+                    }
+                }
+            }
+    */
+
 
     fun loadGroupLoansAccountTemplate(productId: Int) =
         viewModelScope.launch {
@@ -64,15 +98,18 @@ class GroupLoanAccountViewModel(
                 when (result) {
                     is DataState.Error ->
                         _groupLoanAccountUiState.value =
-                            GroupLoanAccountUiState.Error(Res.string.feature_loan_failed_to_load_template)
-
-                    is DataState.Loading -> GroupLoanAccountUiState.Loading
-
-                    is DataState.Success ->
-                        _groupLoanAccountUiState.value =
-                            GroupLoanAccountUiState.GroupLoanAccountTemplate(
-                                result.data,
+                            GroupLoanAccountUiState.Error(
+                                Res.string.feature_loan_failed_to_load_template,
                             )
+
+                    is DataState.Loading ->
+                        _isTemplateLoading.value = true  // Separate flag, NOT full screen state
+
+                    is DataState.Success -> {
+                        _isTemplateLoading.value = false
+                        _groupLoanAccountUiState.value =
+                            GroupLoanAccountUiState.GroupLoanAccountTemplate(result.data)
+                    }
                 }
             }
         }

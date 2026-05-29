@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 class UserPreferencesRepositoryImpl(
@@ -107,7 +108,7 @@ class UserPreferencesRepositoryImpl(
         }
     }
 
-    override suspend fun updateServerConfig(serverConfig: ServerConfig): DataState<Unit> {
+    override suspend fun updateServerConfig(serverConfig: ServerConfig?): DataState<Unit> {
         return withContext(ioDispatcher) {
             try {
                 preferenceManager.updateServerConfig(serverConfig)
@@ -118,9 +119,18 @@ class UserPreferencesRepositoryImpl(
         }
     }
 
+    // ✅ FIX — get twoFactorToken from preferenceManager via userData
+    // ✅ CORRECT
+    override val twoFactorToken: String?
+        get() = preferenceManager.twoFactorToken
+    // Delegates to Data Source.
+
+
     override suspend fun logOut() {
         withContext(ioDispatcher) {
             preferenceManager.clearInfo()
+            preferenceManager.updateUser(preferenceManager.userData.value.copy(isAuthenticated = false,
+                twoFactorToken = null)) // Clear the Two Factor Token.
         }
     }
 }

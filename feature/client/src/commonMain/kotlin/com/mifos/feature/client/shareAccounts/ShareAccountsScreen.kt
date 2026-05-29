@@ -63,6 +63,7 @@ internal fun ShareAccountsScreenRoute(
     ShareAccountsScreen(
         state = state,
         navController = navController,
+        onNavigateBack = { navController.popBackStack() },
         onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
     )
 
@@ -75,12 +76,13 @@ internal fun ShareAccountsScreenRoute(
 @Composable
 internal fun ShareAccountsScreen(
     navController: NavController,
+    onNavigateBack :() -> Unit,
     state: ShareAccountsUiState,
     onAction: (ShareAccountsAction) -> Unit,
 ) {
     MifosScaffold(
         title = "Share Accounts",
-        onBackPressed = {},
+        onBackPressed = onNavigateBack,
     ) { paddingValues ->
         Column(
             modifier = Modifier.padding(paddingValues)

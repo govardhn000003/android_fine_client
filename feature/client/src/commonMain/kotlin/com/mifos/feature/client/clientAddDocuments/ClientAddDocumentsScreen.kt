@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +63,57 @@ import com.mifos.core.ui.util.EventsEffect
 import com.mifos.feature.client.EntityDocumentState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
+@Composable
+fun ClientAddDocumentsScreen(
+    clientId: Int,                        //  ADD THIS — receive clientId
+    navController: NavController,
+    navigateBack: () -> Unit,
+    navigateToDocumentPreviewScreen: (Int, Int) -> Unit,
+    viewModel: ClientAddDocumentScreenViewmodel = koinViewModel(
+        parameters = { parametersOf(clientId) }  //  ADD THIS — pass clientId to Koin
+    ),
+) {
+    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    /*EventsEffect(viewModel.eventFlow) { events ->
+        when (events) {
+            ClientAddDocumentScreenEvents.OnNavigateBack -> navigateBack()
+            is ClientAddDocumentScreenEvents.OnNavigateToPreviewScreen ->
+                navigateToDocumentPreviewScreen()
+        }
+    }*/
+
+    // ✅ Extract ids from event and pass to navigation
+    EventsEffect(viewModel.eventFlow) { events ->
+        when (events) {
+            ClientAddDocumentScreenEvents.OnNavigateBack ->
+                navigateBack()
+
+            is ClientAddDocumentScreenEvents.OnNavigateToPreviewScreen ->
+                navigateToDocumentPreviewScreen(    // ✅ pass ids
+                    events.clientId,
+                    events.documentId
+                )
+            // ✅ HANDLE TOAST EVENT HERE
+            is ClientAddDocumentScreenEvents.OnShowToast -> {
+                snackbarHostState.showSnackbar(
+                    message = events.message,
+                    duration = SnackbarDuration.Short
+                )
+            }
+        }
+    }
+
+    ClientAddDocumentScaffold(
+        navController,
+        state,
+        onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
+    )
+}
+/*
 @Composable
 fun ClientAddDocumentsScreen(
     navController: NavController,
@@ -84,6 +136,7 @@ fun ClientAddDocumentsScreen(
         onAction = remember(viewModel) { { viewModel.trySendAction(it) } },
     )
 }
+*/
 
 @Composable
 private fun ClientAddDocumentsScreenDialog(
@@ -288,10 +341,10 @@ private fun ClientAddDocumentScaffold(
                                 onAction(ClientAddDocumentScreenAction.DismissBottomSheet)
                             },
                             onGalleryClick = {
-                                onAction(ClientAddDocumentScreenAction.PickFromGallery)
+                                onAction(ClientAddDocumentScreenAction.PickFromGalleryForPreview)
                             },
                             onFilesClick = {
-                                onAction(ClientAddDocumentScreenAction.PickFromFiles)
+                                onAction(ClientAddDocumentScreenAction.PickFromFilesForPreview)
                             },
                             onMoreClick = {
                                 onAction(ClientAddDocumentScreenAction.UseMoreOptions)

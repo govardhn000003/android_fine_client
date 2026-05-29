@@ -11,7 +11,7 @@
 <resources>
     <string name="cmp_navigation_no_internet">You are not connected to the Internet!</string>
 
-    <string name="cmp_navigation_mifos">Mifos</string>
+    <string name="cmp_navigation_mifos">Alice<!--Mifos--></string>
     <string name="cmp_navigation_search">Search</string>
     <string name="cmp_navigation_clients">Clients</string>
     <string name="cmp_navigation_center">Centers</string>
@@ -25,5 +25,6 @@
     <string name="about">About</string>
     <string name="offline_sync">Offline Sync</string>
     <string name="powered_by">Powered By</string>
+    <string name="logout">Logout</string>
 
 </resources>

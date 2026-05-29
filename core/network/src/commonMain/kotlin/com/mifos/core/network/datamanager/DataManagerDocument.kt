@@ -9,12 +9,18 @@
  */
 package com.mifos.core.network.datamanager
 
+import com.mifos.core.common.utils.DataState
+import com.mifos.core.common.utils.EKycUploadResponse
 import com.mifos.core.model.objects.noncoreobjects.Document
 import com.mifos.core.network.BaseApiManager
 import com.mifos.core.network.GenericResponse
 import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
 import io.ktor.client.statement.HttpResponse
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 
 /**
  * This DataManager Class for Handling the every request regarding the Document.
@@ -29,7 +35,7 @@ class DataManagerDocument(val mBaseApiManager: BaseApiManager) {
      * @param entityType Entity Type
      * @param entityId   Entity Id
      * @return List<Document>
-     </Document> */
+    </Document> */
     fun getDocumentsList(entityType: String, entityId: Int): Flow<List<Document>> {
         return mBaseApiManager.documentService.getDocuments(entityType, entityId)
     }
@@ -52,6 +58,31 @@ class DataManagerDocument(val mBaseApiManager: BaseApiManager) {
         file: MultiPartFormDataContent,
     ): GenericResponse {
         return mBaseApiManager.documentService.createDocument(entityType, entityId, file)
+    }
+
+    // createMultipleDocuments
+    /*suspend fun createMultipleDocuments(
+        entityType: String,
+        entityId: Int,
+        files: MultiPartFormDataContent,
+    ): EKycUploadResponse {
+        return mBaseApiManager.multiDocumentService.createMultipleDocuments(entityType,entityId,files)
+    }*/
+
+    fun createMultipleDocuments(
+        entityType: String,
+        entityId: Int,
+        files: MultiPartFormDataContent,
+    ): Flow<DataState<EKycUploadResponse>> = flow {
+        emit(DataState.Loading)
+        try {
+            // ✅ Direct call — returns EKycUploadResponse
+            val response = mBaseApiManager.multiDocumentService
+                .createMultipleDocuments(entityType, entityId, files)
+            emit(DataState.Success(response))
+        } catch (e: Exception) {
+            emit(DataState.Error(e))
+        }
     }
 
     /**
@@ -117,4 +148,50 @@ class DataManagerDocument(val mBaseApiManager: BaseApiManager) {
         return mBaseApiManager.documentService
             .updateDocument(entityType, entityId, documentId, file)
     }
+
+/*    suspend fun updateDocument(
+        entityType: String,
+        entityId: Int,
+        documentId: Int,
+        fileBytes: ByteArray,
+        fileName: String,
+        mimeType: String,
+        name: String,
+        description: String,
+    ): GenericResponse {
+
+        val multipartBody = MultiPartFormDataContent(
+            formData {
+                append(
+                    "name",
+                    name,
+                )
+                append(
+                    "description",
+                    description,
+                )
+                append(
+                    "file",
+                    fileBytes,
+                    Headers.build {
+                        append(
+                            HttpHeaders.ContentDisposition,
+                            "filename=\"$fileName\""
+                        )
+                        append(
+                            HttpHeaders.ContentType,
+                            mimeType
+                        )
+                    }
+                )
+            }
+        )
+
+        return mBaseApiManager.documentService.updateDocument(
+            entityType = entityType,
+            entityId = entityId,
+            documentId = documentId,
+            request = multipartBody,
+        )
+    }*/
 }

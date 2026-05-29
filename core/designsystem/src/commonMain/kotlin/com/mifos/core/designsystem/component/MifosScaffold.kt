@@ -9,14 +9,19 @@
  */
 package com.mifos.core.designsystem.component
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
@@ -39,8 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.mifos.core.designsystem.icon.MifosIcons
 import com.mifos.core.designsystem.theme.AppColors
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,6 +170,64 @@ fun MifosScaffold(
     )
 }
 
+// Scaffold with TWO Floating Action BUTTONS.
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MifosScaffold1(
+    modifier: Modifier = Modifier,
+    topBar: @Composable () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    pullToRefreshState: MifosPullToRefreshState = rememberMifosPullToRefreshState(),
+    floatingActionButtonPosition: FabPosition = FabPosition.End,
+    containerColor: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .imePadding(),
+        topBar = topBar,
+        bottomBar = bottomBar,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            Box(modifier = Modifier.navigationBarsPadding()) {
+                floatingActionButton()   // <— this can be ANY composable (Row/Column/Box)
+            }
+        },
+        floatingActionButtonPosition = floatingActionButtonPosition,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        contentWindowInsets = contentWindowInsets,
+        content = { paddingValues ->
+            val internalPullToRefreshState = rememberPullToRefreshState()
+            Box(
+                modifier = Modifier.pullToRefresh(
+                    state = internalPullToRefreshState,
+                    isRefreshing = pullToRefreshState.isRefreshing,
+                    onRefresh = pullToRefreshState.onRefresh,
+                    enabled = pullToRefreshState.isEnabled,
+                ),
+            ) {
+                content(paddingValues)
+
+                PullToRefreshDefaults.Indicator(
+                    modifier = Modifier
+                        .padding(paddingValues)
+                        .align(Alignment.TopCenter),
+                    isRefreshing = pullToRefreshState.isRefreshing,
+                    state = internalPullToRefreshState,
+                )
+            }
+        },
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MifosDetailTopBar(
@@ -168,6 +235,8 @@ private fun MifosDetailTopBar(
     onBackPressed: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+
     TopAppBar(
         title = {
             Text(
@@ -178,7 +247,17 @@ private fun MifosDetailTopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = { onBackPressed?.invoke() }) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null   //  works here
+                    ) {
+                        onBackPressed?.invoke()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     imageVector = MifosIcons.ArrowBack,
                     contentDescription = "Navigate back",

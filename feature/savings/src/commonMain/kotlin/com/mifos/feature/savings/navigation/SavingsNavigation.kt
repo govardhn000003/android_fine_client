@@ -14,17 +14,20 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.navigation.toRoute
 import com.mifos.core.common.utils.Constants
 import com.mifos.feature.savings.savingsAccount.SavingsAccountScreen
 import com.mifos.feature.savings.savingsAccountActivate.SavingsAccountActivateScreen
 import com.mifos.feature.savings.savingsAccountApproval.SavingsAccountApprovalScreen
 import com.mifos.feature.savings.savingsAccountSummary.SavingsAccountSummaryScreen
 import com.mifos.feature.savings.savingsAccountTransaction.SavingsAccountTransactionScreen
+import com.mifos.feature.savings.savingsAccountv2.SavingsSummaryRoute
 import com.mifos.feature.savings.savingsAccountv2.savingsAccountDestination
 import com.mifos.room.entities.accounts.savings.SavingAccountDepositTypeEntity
 import com.mifos.room.entities.accounts.savings.SavingsAccountWithAssociationsEntity
 import kotlinx.serialization.Serializable
 
+/*
 fun NavGraphBuilder.savingsDestination(
     navController: NavController,
     onBackPressed: () -> Unit,
@@ -67,6 +70,68 @@ fun NavGraphBuilder.savingsDestination(
         },
     )
 
+    addSavingsAccountScreen { // Navigate to "S.AccountsScreen" in S.A.V2.
+        onBackPressed()
+    }
+
+    savingsAccountActivateScreen {
+        onBackPressed()
+    }
+
+    savingsAccountApprovalScreen {
+        onBackPressed()
+    }
+
+    savingsAccountTransactionScreen {
+        onBackPressed()
+    }
+
+    savingsAccountDestination(
+        navController = navController,
+        onNavigateBack = onBackPressed,
+        onFinish = onFinish,
+    )
+}
+*/
+
+fun NavGraphBuilder.savingsDestination(
+    navController: NavController,
+    onBackPressed: () -> Unit,
+    onFinish: () -> Unit,
+    loadMoreSavingsAccountInfo: (String, Int) -> Unit,
+    loadDocuments: (Int, String) -> Unit,
+) {
+    savingsSummaryScreen(
+        onBackPressed = navController::popBackStack,
+        loadMoreSavingsAccountInfo = {
+            loadMoreSavingsAccountInfo(
+                Constants.DATA_TABLE_NAME_SAVINGS,
+                it,
+            )
+        },
+        loadDocuments = { loadDocuments(it, Constants.ENTITY_TYPE_SAVINGS) },
+        onDepositClick = { savingsAccountWithAssociations, depositType ->
+            navController.navigateToSavingsAccountTransactionScreen(
+                savingsAccountWithAssociations = savingsAccountWithAssociations,
+                depositType = depositType,
+                transactionType = Constants.SAVINGS_ACCOUNT_TRANSACTION_DEPOSIT,
+            )
+        },
+        onWithdrawButtonClicked = { savingsAccountWithAssociations, depositType ->
+            navController.navigateToSavingsAccountTransactionScreen(
+                savingsAccountWithAssociations = savingsAccountWithAssociations,
+                depositType = depositType,
+                transactionType = Constants.SAVINGS_ACCOUNT_TRANSACTION_WITHDRAWAL,
+            )
+        },
+        approveSavings = { _, accountNumber ->
+            navController.navigateToSavingsAccountApproval(accountNumber)
+        },
+        activateSavings = { _, accountNumber ->
+            navController.navigateToSavingsAccountActivate(accountNumber)
+        },
+    )
+
     addSavingsAccountScreen {
         onBackPressed()
     }
@@ -100,6 +165,7 @@ fun NavGraphBuilder.addSavingsAccountScreen(
     }
 }
 
+/* 07-04-26
 fun NavGraphBuilder.savingsSummaryScreen(
     onBackPressed: () -> Unit,
     loadMoreSavingsAccountInfo: (Int) -> Unit,
@@ -125,6 +191,49 @@ fun NavGraphBuilder.savingsSummaryScreen(
             activateSavings = activateSavings,
         )
     }
+}
+*/
+
+fun NavGraphBuilder.savingsSummaryScreen(
+    onBackPressed: () -> Unit,
+    loadMoreSavingsAccountInfo: (Int) -> Unit,
+    loadDocuments: (Int) -> Unit,
+    onDepositClick: (SavingsAccountWithAssociationsEntity, SavingAccountDepositTypeEntity?) -> Unit,
+    onWithdrawButtonClicked: (SavingsAccountWithAssociationsEntity, SavingAccountDepositTypeEntity?) -> Unit,
+    approveSavings: (SavingAccountDepositTypeEntity?, Int) -> Unit,
+    activateSavings: (SavingAccountDepositTypeEntity?, Int) -> Unit,
+) {
+    composable<SavingsSummaryRoute> { backStackEntry ->
+        val route = backStackEntry.toRoute<SavingsSummaryRoute>()
+        // route.savingsAccountId and route.savingsAccountType
+        // are now automatically available — no JSON parsing needed
+        SavingsAccountSummaryScreen(
+            navigateBack = onBackPressed,
+            loadMoreSavingsAccountInfo = loadMoreSavingsAccountInfo,
+            loadDocuments = loadDocuments,
+            onDepositClick = onDepositClick,
+            onWithdrawButtonClicked = onWithdrawButtonClicked,
+            approveSavings = approveSavings,
+            activateSavings = activateSavings,
+        )
+    }
+}
+
+
+
+
+fun NavController.navigateToSavingsSummary(
+    savingsAccountId: Int,
+    savingsAccountType: SavingAccountDepositTypeEntity,
+) {
+    navigate(
+        SavingsSummaryRoute(
+            savingsAccountId = savingsAccountId,
+            savingsAccountTypeId = savingsAccountType.id,       // Int?
+            savingsAccountTypeCode = savingsAccountType.code,   // String?
+            savingsAccountTypeValue = savingsAccountType.value, // String?
+        )
+    )
 }
 
 fun NavGraphBuilder.savingsAccountActivateScreen(
@@ -195,11 +304,28 @@ fun NavController.navigateToSavingsAccountActivate(savingsAccountId: Int) {
     navigate(SavingsAccountActivate(savingsAccountId))
 }
 
+/*
 fun NavController.navigateToSavingsAccountSummaryScreen(
     id: Int,
     type: SavingAccountDepositTypeEntity,
 ) {
     navigate(SavingsScreens.SavingsAccountSummary.argument(id, type))
+}
+*/
+
+// AFTER
+fun NavController.navigateToSavingsAccountSummaryScreen(
+    id: Int,
+    type: SavingAccountDepositTypeEntity,
+) {
+    navigate(
+        SavingsSummaryRoute(
+            savingsAccountId = id,
+            savingsAccountTypeId = type.id,
+            savingsAccountTypeCode = type.code,
+            savingsAccountTypeValue = type.value,
+        )
+    )
 }
 
 fun NavController.navigateToSavingsAccountTransactionScreen(

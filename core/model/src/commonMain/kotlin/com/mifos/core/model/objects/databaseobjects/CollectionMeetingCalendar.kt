@@ -34,5 +34,6 @@ data class CollectionMeetingCalendar(
 
     var recurrence: String? = null,
 
-    var startDate: List<Int> = ArrayList(),
+    var startDate: String? = null
+    //var startDate: List<Int> = ArrayList(),
 ) : Parcelable

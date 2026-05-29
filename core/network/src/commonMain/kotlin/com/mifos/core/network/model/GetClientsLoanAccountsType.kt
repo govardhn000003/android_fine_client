@@ -9,6 +9,7 @@
  */
 package com.mifos.core.network.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -22,9 +23,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GetClientsLoanAccountsType(
 
-    val code: String? = null,
+    @SerialName("id") val id: Int? = null,
+    @SerialName("code") val code: String? = null,
+    @SerialName("value") val value: String? = null,
+    /*val code: String? = null,
 
     val description: String? = null,
 
-    val id: Long? = null,
+    val id: Long? = null,*/
 )

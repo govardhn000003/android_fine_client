@@ -30,13 +30,144 @@ class UpdateServerConfigViewModel(
 ) : ViewModel() {
 
     private val serverConfigFlow = prefManager.getServerConfig
-    private val _state = mutableStateOf(serverConfigFlow.value)
+
+    // ✅ FIX 1: Always initialize with DEFAULT (no null)
+    private val _state = mutableStateOf(ServerConfig.DEFAULT)
     val state: State<ServerConfig?> get() = _state
+
+    // ✅ FIX 2: Observe datastore safely
+    init {
+        viewModelScope.launch {
+            snapshotFlow { serverConfigFlow.value }
+                .collect { config ->
+                    _state.value = config ?: ServerConfig.DEFAULT
+                }
+        }
+    }
 
     private val _result = MutableSharedFlow<Boolean>()
     val result = _result.asSharedFlow()
 
     val protocolError = snapshotFlow { _state.value.protocol }.mapLatest {
+        validator.validateServerProtocol(it).message
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    val endPointError = snapshotFlow { _state.value.endPoint }.mapLatest {
+        validator.validateEndPoint(it).message
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    val apiPathError = snapshotFlow { _state.value.apiPath }.mapLatest {
+        validator.validateApiPath(it).message
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    val portError = snapshotFlow { _state.value.port }.mapLatest {
+        validator.validatePort(it.toString()).message
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    val tenantError = snapshotFlow { _state.value.tenant }.mapLatest {
+        validator.validateTenant(it).message
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    fun onEvent(event: UpdateServerConfigEvent) {
+        when (event) {
+            is UpdateServerConfigEvent.UpdateProtocol -> {
+                _state.value = _state.value.copy(protocol = event.protocol)
+            }
+
+            is UpdateServerConfigEvent.UpdateEndPoint -> {
+                _state.value = _state.value.copy(endPoint = event.endPoint)
+            }
+
+            is UpdateServerConfigEvent.UpdateApiPath -> {
+                _state.value = _state.value.copy(apiPath = event.apiPath)
+            }
+
+            is UpdateServerConfigEvent.UpdatePort -> {
+                _state.value = _state.value.copy(port = event.port.toInt())
+            }
+
+            is UpdateServerConfigEvent.UpdateTenant -> {
+                _state.value = _state.value.copy(tenant = event.tenant)
+            }
+
+            is UpdateServerConfigEvent.UpdateServerConfig -> {
+                viewModelScope.launch {
+                    val hasAnyError = listOf(
+                        protocolError,
+                        apiPathError,
+                        endPointError,
+                        portError,
+                        tenantError,
+                    ).any { it.value != null }
+
+                    if (!hasAnyError) {
+                        prefManager.logOut()
+                        prefManager.updateServerConfig(_state.value)
+                        _result.emit(true)
+                    }
+                }
+            }
+
+            is UpdateServerConfigEvent.UseDefaultConfig -> {
+                viewModelScope.launch {
+                    _state.value = _state.value.copy(
+                        protocol = ServerConfig.DEFAULT.protocol,
+                        endPoint = ServerConfig.DEFAULT.endPoint,
+                        apiPath = ServerConfig.DEFAULT.apiPath,
+                        port = ServerConfig.DEFAULT.port,
+                        tenant = ServerConfig.DEFAULT.tenant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/*
+class UpdateServerConfigViewModel(
+    private val prefManager: UserPreferencesRepository,
+    private val validator: ServerConfigValidatorUseCase,
+) : ViewModel() {
+
+    private val serverConfigFlow = prefManager.getServerConfig
+    //private val _state = mutableStateOf(serverConfigFlow.value)
+
+    private val _state = mutableStateOf<ServerConfig?>(null)
+
+    init {
+        viewModelScope.launch {
+            prefManager.getServerConfig.collect { config ->
+                _state.value = config
+            }
+        }
+    }
+
+    val state: State<ServerConfig?> get() = _state
+
+    private val _result = MutableSharedFlow<Boolean>()
+    val result = _result.asSharedFlow()
+
+    val protocolError = snapshotFlow { _state.value?.protocol ?: "" }.mapLatest {
         validator.validateServerProtocol(it).message
     }.stateIn(
         scope = viewModelScope,
@@ -113,14 +244,28 @@ class UpdateServerConfigViewModel(
 
             is UpdateServerConfigEvent.UpdateServerConfig -> {
                 viewModelScope.launch {
+                    val current = _state.value
+                    if (current == null) return@launch
+
                     val hasAnyError = listOf(
+                        protocolError.value,
+                        apiPathError.value,
+                        endPointError.value,
+                        portError.value,
+                        tenantError.value,
+                    ).any { it != null }
+
+                    */
+/*val hasAnyError = listOf(
                         protocolError,
                         apiPathError,
                         endPointError,
                         portError,
                         tenantError,
                     ).any { it.value != null }
+*//*
 
+                    // This flow emits true when server config is successfully saved:
                     if (!hasAnyError) {
                         prefManager.logOut()
                         prefManager.updateServerConfig(_state.value)
@@ -143,3 +288,4 @@ class UpdateServerConfigViewModel(
         }
     }
 }
+*/

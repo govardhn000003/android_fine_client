@@ -23,14 +23,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ClientCollectionSheet(
     var clientId: Int = 0,
-
     var clientName: String? = null,
-
-    @IgnoredOnParcel
+    //@IgnoredOnParcel
     var loans: ArrayList<LoanCollectionSheet>? = null,
-
-    @IgnoredOnParcel
+    //@IgnoredOnParcel
     var attendanceType: AttendanceTypeOption? = null,
+    var savings: ArrayList<SavingsCollectionSheet> = ArrayList()
 
-    var savings: ArrayList<SavingsCollectionSheet> = ArrayList(),
 ) : Parcelable

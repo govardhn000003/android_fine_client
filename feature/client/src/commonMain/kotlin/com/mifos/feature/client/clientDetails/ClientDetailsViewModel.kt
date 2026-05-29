@@ -24,7 +24,9 @@ import com.mifos.room.entities.accounts.loans.LoanAccountEntity
 import com.mifos.room.entities.accounts.savings.SavingsAccountEntity
 import com.mifos.room.entities.client.ClientEntity
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -59,13 +61,19 @@ class ClientDetailsViewModel(
     private val _showLoading = MutableStateFlow(true)
     val showLoading = _showLoading.asStateFlow()
 
+    private val _eventFlow = MutableSharedFlow<ClientDetailsEvent>()
+    val eventFlow = _eventFlow.asSharedFlow()
+
     init {
         viewModelScope.launch {
             getUserProfile()
+            //_eventFlow.emit(ClientDetailsEvent.NavigateToAddEkyc)
         }
     }
+
+
     private fun uploadImage(id: Int, imageFile: PlatformFile) = viewModelScope.launch {
-        uploadClientImageUseCase(id, multipartRequestBody(imageFile)).collect { result ->
+        uploadClientImageUseCase(id, multipartRequestBody(false,imageFile)).collect { result ->
             when (result) {
                 is DataState.Error -> {
                     _clientDetailsUiState.value =
@@ -117,7 +125,7 @@ class ClientDetailsViewModel(
 
                 is DataState.Success -> {
                     _client.value = result.data.client
-                    loanAccounts.value = result.data.clientAccounts?.loanAccounts
+                    loanAccounts.value = result.data.clientAccounts?.loanAccounts as List<LoanAccountEntity>?
                     _savingsAccounts.value = result.data.clientAccounts?.savingsAccounts
                     _showLoading.value = false
                 }
@@ -150,4 +158,15 @@ class ClientDetailsViewModel(
             }
         }
     }
+
+    fun onAddEkycClicked() {
+        viewModelScope.launch {
+            _eventFlow.emit(ClientDetailsEvent.NavigateToAddEkyc)
+        }
+    }
+
+    sealed interface ClientDetailsEvent {
+        object NavigateToAddEkyc : ClientDetailsEvent
+    }
+
 }

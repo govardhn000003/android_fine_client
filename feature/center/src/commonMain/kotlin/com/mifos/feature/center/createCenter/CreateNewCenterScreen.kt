@@ -26,6 +26,7 @@ import androidclient.feature.center.generated.resources.feature_center_failed_to
 import androidclient.feature.center.generated.resources.feature_center_office
 import androidclient.feature.center.generated.resources.feature_center_select
 import androidclient.feature.center.generated.resources.feature_center_select_office
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mifos.core.common.utils.formatDate
@@ -75,6 +77,7 @@ import org.jetbrains.compose.ui.tooling.preview.PreviewParameter
 import org.jetbrains.compose.ui.tooling.preview.PreviewParameterProvider
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
+import com.mifos.core.designsystem.component.MifosTextFieldConfig
 import kotlin.time.ExperimentalTime
 
 @Composable
@@ -84,6 +87,164 @@ internal fun CreateNewCenterScreen(
     viewModel: CreateNewCenterViewModel = koinViewModel(),
 ) {
     val state by viewModel.createNewCenterUiState.collectAsStateWithLifecycle()
+    val formState by viewModel.formState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadOffices()
+    }
+
+    CreateNewCenterScreen1(
+        state = state,
+        formState = formState,   // ✅ NEW
+        onRetry = { viewModel.loadOffices() },
+        onCreateClick = { viewModel.onCreateClicked() },  // ✅ NEW
+        onNameChanged = viewModel::onNameChanged,
+        onOfficeSelected = viewModel::onOfficeSelected,
+        onActivateChanged = viewModel::onActivateChanged,
+        onCreateSuccess = onCreateSuccess,
+        onBackPressed = onBackPressed,
+    )
+}
+
+@Composable
+internal fun CreateNewCenterScreen1(
+    state: CreateNewCenterUiState,
+    formState: CreateCenterFormState,   //  NEW
+    onRetry: () -> Unit,
+    onCreateClick: () -> Unit,
+    onNameChanged: (String) -> Unit,
+    onOfficeSelected: (Int, String) -> Unit,
+    onActivateChanged: (Boolean) -> Unit,
+    onCreateSuccess: () -> Unit,
+    onBackPressed: () -> Unit,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    MifosScaffold(
+        title = stringResource(Res.string.feature_center_create_new_center),
+        snackbarHostState = snackbarHostState,
+        onBackPressed = onBackPressed,
+    ) { paddingValues ->
+
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (state) {
+
+                is CreateNewCenterUiState.CenterCreatedSuccessfully -> {
+                    MifosAlertDialog(
+                        dialogTitle = "Success",
+                        dialogText = stringResource(
+                            Res.string.feature_center_center_created_successfully,
+                        ),
+                        onDismissRequest = onCreateSuccess,
+                        onConfirmation = onCreateSuccess,
+                    )
+                }
+
+                is CreateNewCenterUiState.Error -> {
+                    MifosSweetError(message = stringResource(state.message)) {
+                        onRetry()
+                    }
+                }
+
+                is CreateNewCenterUiState.Loading -> {
+                    MifosProgressIndicator()
+                }
+
+                is CreateNewCenterUiState.Offices -> {
+                    CreateNewCenterContent(
+                        offices = state.offices,
+                        formState = formState,
+                        onNameChanged = onNameChanged,
+                        onOfficeSelected = onOfficeSelected,
+                        onActivateChanged = onActivateChanged,
+                        onCreateClick = onCreateClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+@Composable
+private fun CreateNewCenterContent(
+    offices: List<OfficeEntity>,
+    formState: CreateCenterFormState,
+    onNameChanged: (String) -> Unit,
+    onOfficeSelected: (Int, String) -> Unit,
+    onActivateChanged: (Boolean) -> Unit,
+    onCreateClick: () -> Unit,
+) {
+
+    MifosOutlinedTextField(
+        value = formState.name,
+        onValueChange = onNameChanged,
+        label = stringResource(Res.string.feature_center_center_name),
+
+        //isError = formState.isSubmitted && formState.nameError != null,
+        config = MifosTextFieldConfig(
+            isError = formState.isSubmitted && formState.nameError != null,
+            errorText = if (formState.isSubmitted) formState.nameError else null
+        ),
+/*        supportingText = {
+            if (formState.isSubmitted && formState.nameError != null) {
+                Text(formState.nameError, color = Color.Red)
+            }
+        }*/
+    )
+
+    MifosTextFieldDropdown(
+        value = formState.selectedOfficeName ?: "",
+        onOptionSelected = { index, value ->
+            onOfficeSelected(offices[index].id, value)
+        },
+        label = stringResource(Res.string.feature_center_office),
+        options = offices.map { it.name.toString() },
+        readOnly = true,
+        enabled = true,
+        onValueChanged = {},
+        modifier = Modifier,
+        errorMessage = formState.officeError,
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = formState.activate,
+            onCheckedChange = onActivateChanged,
+        )
+        Text(text = stringResource(Res.string.feature_center_activate))
+    }
+
+    MifosButton(
+        onClick = onCreateClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(44.dp),
+        contentPadding = PaddingValues(),
+    ) {
+        Text(
+            text = stringResource(Res.string.feature_center_create),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+/*
+@Composable
+internal fun CreateNewCenterScreen(
+    onBackPressed: () -> Unit,
+    onCreateSuccess: () -> Unit,
+    viewModel: CreateNewCenterViewModel = koinViewModel(),
+) {
+    val state by viewModel.createNewCenterUiState.collectAsStateWithLifecycle()
+    val formState by viewModel.formState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.loadOffices()
@@ -95,12 +256,13 @@ internal fun CreateNewCenterScreen(
             viewModel.loadOffices()
         },
         createCenter = {
-            viewModel.createNewCenter(it)
+            viewModel.onCreateClicked() //onCreateClicked(it)
         },
         onCreateSuccess = onCreateSuccess,
         onBackPressed = onBackPressed,
     )
 }
+
 
 @Composable
 internal fun CreateNewCenterScreen(
@@ -117,7 +279,9 @@ internal fun CreateNewCenterScreen(
         snackbarHostState = snackbarHostState,
         onBackPressed = onBackPressed,
     ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues)) {
+
+        Column(modifier = Modifier.padding(paddingValues)
+            .padding(horizontal = 16.dp, vertical = 6.dp)) {
             when (state) {
                 is CreateNewCenterUiState.CenterCreatedSuccessfully -> {
                     MifosAlertDialog(
@@ -316,6 +480,8 @@ private fun CreateNewCenterContent(
     }
 }
 
+*/
+
 class CreateNewCenterUiStateProvider : PreviewParameterProvider<CreateNewCenterUiState> {
 
     override val values = sequenceOf(
@@ -331,14 +497,31 @@ class CreateNewCenterUiStateProvider : PreviewParameterProvider<CreateNewCenterU
 private fun CreateNewCenterPreview(
     @PreviewParameter(CreateNewCenterUiStateProvider::class) state: CreateNewCenterUiState,
 ) {
-    CreateNewCenterScreen(
-        state = state,
-        onRetry = {},
-        createCenter = {},
-        onCreateSuccess = {},
-        onBackPressed = {},
+
+// ✅ Mock Form State (REQUIRED)
+    val formState = CreateCenterFormState(
+        name = "",
+        nameError = null,
+        selectedOfficeId = null,
+        selectedOfficeName = "",
+        activate = false,
+        isSubmitted = false
     )
-}
+
+    CreateNewCenterScreen1(
+        state = state,
+        formState = formState,
+
+        onRetry = {},
+
+        onCreateClick = {},           //  updated
+        onNameChanged = {},           //  required
+        onOfficeSelected = { _, _ -> }, //  required
+        onActivateChanged = {},       //  required
+
+        onCreateSuccess = {},
+        onBackPressed = {}
+    )}
 
 val sampleOfficeList = List(10) {
     OfficeEntity(id = it)

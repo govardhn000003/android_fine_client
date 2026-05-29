@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import co.touchlab.kermit.Logger
 import com.mifos.core.designsystem.component.MifosScaffold
 import com.mifos.core.designsystem.theme.DesignToken
 import com.mifos.core.designsystem.theme.MifosTypography
@@ -63,6 +64,7 @@ internal fun ClientLoanAccountsScreenRoute(
     navController: NavController,
     viewModel: ClientLoanAccountsViewModel = koinViewModel(),
 ) {
+    // CLIENT LOAN ACCOUNTS LIST.
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
     EventsEffect(viewModel.eventFlow) { event ->
@@ -136,24 +138,18 @@ private fun ClientLoanAccountsScreen(
                         if (state.loanAccounts.isEmpty()) {
                             MifosEmptyCard()
                         } else {
+                            /*Logger.e("LoanAccountInFO") { $lo"" } }*/
                             LazyColumn {
                                 items(state.loanAccounts) { loan ->
+                                    Logger.e("LoanAccountInFO") { "${loan.originalLoan} Paid:${loan.amountPaid} :LBalance:${loan.loanBalance}" }
+
                                     val symbol = loan.currency?.displaySymbol ?: ""
                                     MifosActionsLoanListingComponent(
                                         accountNo = (loan.accountNo ?: "Not Available"),
                                         loanProduct = loan.productName ?: "Not Available",
-                                        originalLoan = symbol + (
-                                            (loan.originalLoan ?: "Not Available").toString()
-                                            ),
-                                        amountPaid = symbol + (
-                                            (
-                                                loan.amountPaid
-                                                    ?: "Not Available"
-                                                ).toString()
-                                            ),
-                                        loanBalance = symbol + (
-                                            (loan.amountPaid ?: "Not Available").toString()
-                                            ),
+                                        originalLoan = symbol + (kotlin.math.round((loan.originalLoan ?: 0.00) * 100) / 100.0).toString(),
+                                        amountPaid = symbol + (kotlin.math.round((loan.amountPaid ?: 0.00) * 100) / 100.0).toString(),
+                                        loanBalance = symbol + (kotlin.math.round((loan.loanBalance ?: 0.00) * 100) / 100.0).toString(),
                                         type = loan.loanType?.value ?: "Not Available",
                                         // TODO check if we need to add other options as well, such as disburse and all
                                         // currently didn't add it cuz its not in the UI design

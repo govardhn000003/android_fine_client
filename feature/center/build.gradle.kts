@@ -28,6 +28,10 @@ kotlin{
             implementation(compose.ui)
             implementation(libs.androidx.paging.common)
             implementation(libs.coil.kt.compose)
+            //  Add this — gives access to ClientListScreenRoute and
+            // navigateToClientListScreen extension in CenterNavigation
+            implementation(projects.feature.client)
+            implementation(projects.feature.groups)
         }
         androidMain.dependencies{
             implementation(libs.androidx.paging.compose)

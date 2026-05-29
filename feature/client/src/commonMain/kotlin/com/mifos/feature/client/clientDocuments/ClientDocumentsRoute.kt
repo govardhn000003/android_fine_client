@@ -12,25 +12,32 @@ package com.mifos.feature.client.clientDocuments
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class ClientDocumentsRoute(
-    val clientId: Int = -1,
+    var clientId: Int = -1,
+    var documentId: Int = -1
 )
 
 fun NavGraphBuilder.clientDocumentsDestination(
     navController: NavController,
     navigateBack: () -> Unit,
-    navigateToAddDocuments: () -> Unit,
-    onViewDocument: () -> Unit,
+    navigateToAddDocuments: (Int) -> Unit,
+    onViewDocument: (Int,Int) -> Unit,
 ) {
-    composable<ClientDocumentsRoute> {
+    composable<ClientDocumentsRoute> {backStackEntry ->
+        //  Extract clientId from current route
+        val route = backStackEntry.toRoute<ClientDocumentsRoute>()
+
         ClientDocumentScreen(
             navController = navController,
             onNavigateBack = navigateBack,
             onViewDocument = onViewDocument,
-            onNavigateToAddDocument = navigateToAddDocuments,
+            onNavigateToAddDocument = { // Defining & passing Lambda.
+                navigateToAddDocuments(route.clientId)  //  Pass clientId
+            },
         )
     }
 }

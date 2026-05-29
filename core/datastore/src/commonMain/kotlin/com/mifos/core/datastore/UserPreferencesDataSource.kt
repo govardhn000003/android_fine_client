@@ -39,6 +39,12 @@ class UserPreferencesDataSource(
     private val dispatcher: CoroutineDispatcher,
 ) {
 
+
+    // ✅ ADD THIS — reads twoFactorToken from stored User object
+    // ─── READ (called by interceptor for every API)
+    val twoFactorToken: String?
+        get() = _userData.value.twoFactorToken
+
     private val _settingsInfo = MutableStateFlow(
         settings.decodeValue(
             key = APP_SETTINGS,
@@ -116,7 +122,7 @@ class UserPreferencesDataSource(
             _settingsInfo.value = appSettings
         }
     }
-
+        // Update the USER in "preferences".
     suspend fun updateUser(user: User) {
         withContext(dispatcher) {
             settings.putAuth(user)
@@ -124,19 +130,22 @@ class UserPreferencesDataSource(
         }
     }
 
-    suspend fun updateServerConfig(serverConfig: ServerConfig) {
+    suspend fun updateServerConfig(serverConfig: ServerConfig?) {
         withContext(dispatcher) {
             settings.putServerConfig(serverConfig)
-            _serverConfig.value = serverConfig
+            if (serverConfig != null) {
+                _serverConfig.value = serverConfig
+            }
         }
     }
 
     suspend fun clearInfo() {
         withContext(dispatcher) {
-            settings.putAuth(User())
+            //  Clears entire User including twoFactorToken
+            settings.putAuth(User())   // User() has twoFactorToken = null by default
+
         }
     }
-
     suspend fun updateTheme(theme: DarkThemeConfig) {
         withContext(dispatcher) {
             settings.putSettingsPreference(
@@ -170,11 +179,11 @@ private fun Settings.putAuth(user: User) {
 }
 
 @OptIn(ExperimentalSerializationApi::class, ExperimentalSettingsApi::class)
-private fun Settings.putServerConfig(serverConfig: ServerConfig) {
+private fun Settings.putServerConfig(serverConfig: ServerConfig?) {
     encodeValue(
         key = SERVER_CONFIG_KEY,
         serializer = ServerConfig.serializer(),
-        value = serverConfig,
+        value = serverConfig as ServerConfig,
     )
 }
 

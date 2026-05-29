@@ -22,6 +22,7 @@ import com.mifos.room.utils.UNDEFINED
 import com.mifos.room.utils.UNSPECIFIED
 import com.mifos.room.utils.VALUE_UNSPECIFIED
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
 @Entity(
     tableName = "LoanAccountEntity",
@@ -48,6 +49,77 @@ import kotlinx.serialization.Serializable
     primaryKeys = [],
     ignoredColumns = [],
 )
+
+/*
+@Parcelize
+@Serializable
+data class LoanAccountEntity(
+    @PrimaryKey(autoGenerate = true)
+    @SerialName("id")
+    val id: Int? = null,
+
+    @SerialName("clientId")
+    val clientId: Long = 0,
+
+    @SerialName("groupId")
+    val groupId: Long = 0,
+
+    @SerialName("centerId")
+    val centerId: Long = 0,
+
+    @SerialName("accountNo")
+    val accountNo: String? = null,
+
+    @SerialName("externalId")
+    val externalId: String? = null,
+
+    @SerialName("productId")
+    val productId: Int? = null,
+
+    @SerialName("productName")
+    val productName: String? = null,
+
+    @SerialName("currency")
+    val currency: Currency? = null,
+
+    @ColumnInfo(
+        index = true,
+        name = INHERIT_FIELD_NAME,
+        typeAffinity = UNDEFINED,
+        collate = UNSPECIFIED,
+        defaultValue = VALUE_UNSPECIFIED,
+    )
+    @SerialName("status")
+    val status: LoanStatusEntity? = null,
+
+    @ColumnInfo(
+        index = true,
+        name = INHERIT_FIELD_NAME,
+        typeAffinity = UNDEFINED,
+        collate = UNSPECIFIED,
+        defaultValue = VALUE_UNSPECIFIED,
+    )
+    @SerialName("loanType")
+    val loanType: LoanTypeEntity? = null,
+
+    @SerialName("loanCycle")
+    val loanCycle: Int? = null,
+
+    @SerialName("inArrears")
+    val inArrears: Boolean? = null,
+
+    @SerialName("originalLoan")
+    val originalLoan: Double? = null,
+
+    @SerialName("loanBalance")
+    val loanBalance: Double? = null,
+
+    @SerialName("amountPaid")
+    val amountPaid: Double? = null,
+) : Parcelable
+*/
+
+
 @Parcelize
 @Serializable
 data class LoanAccountEntity(

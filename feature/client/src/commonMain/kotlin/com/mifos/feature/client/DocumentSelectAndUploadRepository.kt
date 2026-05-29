@@ -10,12 +10,16 @@
 package com.mifos.feature.client
 
 import com.mifos.core.common.utils.DataState
+import com.mifos.core.common.utils.EKycUploadResponse
 import com.mifos.core.network.GenericResponse
 import io.github.vinceglb.filekit.PlatformFile
+import io.ktor.client.request.forms.MultiPartFormDataContent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 interface DocumentSelectAndUploadRepository {
+    // When we change file in "preview" or "Adding Time" added Document will store here.
+    // ViewModel Collecting that flow, so it immediately receives the updated file
     val entityDocumentStateMutableStateFlow: MutableStateFlow<EntityDocumentState>
 
     fun selectImageFromGallery(
@@ -42,14 +46,26 @@ interface DocumentSelectAndUploadRepository {
 
     fun updateStep(step: EntityDocumentState.Step)
     fun changeSubmitMode(submitMode: EntityDocumentState.SubmitMode)
-    fun updateEntityDocument(platformFile: PlatformFile)
+    fun updateEntityDocument(platformFile: PlatformFile, clientId: Int)
 
     fun resetRefreshState()
+
+    suspend fun uploadMultipleDocuments(
+        clientId: Int,
+        files: List<PlatformFile>,
+        description: String,
+        /* //multiPart: MultiPartFormDataContent,
+        documentId: Int*/
+    ): Flow<DataState<EKycUploadResponse>>
+
+
 }
 
+// That Flow is shared across screens.
+//This is Use Full for a state-driven flow, not an action-driven one.
 data class EntityDocumentState(
-    val entityId: Int = -1,
-    val documentId: Int = -1,
+    var entityId: Int = -1,
+    var documentId: Int = 1,
     val entityType: EntityType = EntityType.Clients,
     val doARefresh: Boolean = false,
     val entityDocument: PlatformFile? = null,
@@ -61,6 +77,7 @@ data class EntityDocumentState(
     sealed interface EntityType {
         object Clients : EntityType
         object Loans : EntityType
+        object EKyc : EntityType
     }
 
     /**

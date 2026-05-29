@@ -18,6 +18,8 @@ import com.mifos.feature.center.centerDetails.CenterDetailsScreen
 import com.mifos.feature.center.centerGroupList.GroupListScreen
 import com.mifos.feature.center.centerList.ui.CenterListScreen
 import com.mifos.feature.center.createCenter.CreateNewCenterScreen
+import com.mifos.feature.client.navigation.ClientListScreenRoute
+import com.mifos.feature.groups.navigation.GroupDetailsRoute
 import com.mifos.room.entities.client.ClientEntity
 import kotlinx.serialization.Serializable
 
@@ -42,9 +44,13 @@ fun NavGraphBuilder.centerNavGraph(
             addSavingsAccount = addSavingsAccount,
             groupList = navController::navigateCenterGroupListScreenRoute,
         )
+
         centerGroupListScreenRoute(
             onBackPressed = navController::popBackStack,
-            loadClientsOfGroup = { },
+            navigateToGroupDetails = { groupId ->
+                navController.navigate(GroupDetailsRoute(groupId = groupId))  //  Navigate to ClientList
+            }
+            //loadClientsOfGroup = { },
         )
         createCenterScreenRoute(
             onBackPressed = navController::popBackStack,
@@ -94,6 +100,7 @@ data class CenterGroupListRoute(
     val centerId: Int = 0,
 )
 
+/*
 fun NavGraphBuilder.centerGroupListScreenRoute(
     onBackPressed: () -> Unit,
     loadClientsOfGroup: (List<ClientEntity>) -> Unit,
@@ -102,6 +109,19 @@ fun NavGraphBuilder.centerGroupListScreenRoute(
         GroupListScreen(
             onBackPressed = onBackPressed,
             loadClientsOfGroup = loadClientsOfGroup,
+        )
+    }
+}
+*/
+
+fun NavGraphBuilder.centerGroupListScreenRoute(
+    onBackPressed: () -> Unit,
+    navigateToGroupDetails: (groupId: Int) -> Unit,  // ✅ Add this
+) {
+    composable<CenterGroupListRoute> {
+        GroupListScreen(
+            onBackPressed = onBackPressed,
+            navigateToGroupDetailsScreen = navigateToGroupDetails,  // ✅ Pass it
         )
     }
 }

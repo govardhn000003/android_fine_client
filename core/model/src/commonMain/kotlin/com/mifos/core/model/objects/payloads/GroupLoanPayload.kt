@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 @Parcelize
 @Serializable
 data class GroupLoanPayload(
-    var isAllowPartialPeriodInterestCalcualtion: Boolean? = null,
+    //var isAllowPartialPeriodInterestCalcualtion: Boolean? = null,
     var amortizationType: Int? = null,
     var groupId: Int? = null,
     var dateFormat: String? = null,
@@ -38,16 +38,19 @@ data class GroupLoanPayload(
     var loanTermFrequency: Int? = null,
     var loanTermFrequencyType: Int? = null,
     var repaymentFrequencyDayOfWeekType: Int? = null,
-    var repaymentFrequencyNthDayType: Int? = null,
+    //var repaymentFrequencyNthDayType: Int? = null,
     var loanType: String? = null,
     var locale: String? = null,
-    var numberOfRepayments: String? = null,
-    var principal: String? = null,
+    var numberOfRepayments: Int? = null,
+    var principal: Double? = null,
     var productId: Int? = null,
-    var repaymentEvery: String? = null,
+    var repaymentEvery: Int? = null,
     var repaymentFrequencyType: Int? = null,
     var submittedOnDate: String? = null,
-    var transactionProcessingStrategyId: Int? = null,
+    //var transactionProcessingStrategyId: Int? = null, In Older Versions Not supported, Customised Versions Not supported.
     var loanPurposeId: Int? = null,
     var linkAccountId: Int? = null,
+    var transactionProcessingStrategyCode: String = "mifos-standard-strategy"
 ) : Parcelable
+
+// "transactionProcessingStrategyCode": "mifos-standard-strategy"

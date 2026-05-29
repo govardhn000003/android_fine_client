@@ -46,7 +46,7 @@
     <string name="feature_settings_name">Name</string>
     <string name="feature_settings_restart">Restarting the app in %1$d seconds</string>
     <string name="feature_settings_sync_surveys_full_information">Sync Surveys All Information</string>
-
+    <string name="password_wrong_entered">Current password is incorrect</string>
 
     <string-array name="feature_settings_languages" translatable="false">
         <item>System Language</item>

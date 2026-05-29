@@ -7,6 +7,7 @@
  *
  * See https://github.com/openMF/android-client/blob/master/LICENSE.md
  */
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 plugins {
     alias(libs.plugins.mifos.kmp.library)
     alias(libs.plugins.mifos.cmp.feature)
@@ -21,7 +22,11 @@ android {
     namespace = "cmp.shared"
 }
 
+val xcf = XCFramework("ComposeApp")
 kotlin {
+
+    androidTarget()
+
     listOf(
         iosX64(),
         iosArm64(),
@@ -31,6 +36,7 @@ kotlin {
             baseName = "ComposeApp"
             isStatic = true
             optimized = true
+            xcf.add(this)
         }
     }
 
@@ -47,6 +53,8 @@ kotlin {
             api(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
+            implementation(libs.filekit.core)
+            implementation(libs.filekit.compose)
         }
 
         desktopMain.dependencies {

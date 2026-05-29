@@ -18,6 +18,7 @@ import androidclient.feature.savings.generated.resources.feature_savings_save
 import androidclient.feature.savings.generated.resources.feature_savings_savings_approval_reason
 import androidclient.feature.savings.generated.resources.feature_savings_savings_approved
 import androidclient.feature.savings.generated.resources.feature_savings_select_date
+import androidclient.feature.savings.generated.resources.status
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,6 +94,7 @@ internal fun SavingsAccountApprovalScreen(
     val snackbarHostState = remember {
         SnackbarHostState()
     }
+
     MifosScaffold(
         modifier = modifier,
         snackbarHostState = snackbarHostState,
@@ -122,7 +125,7 @@ internal fun SavingsAccountApprovalScreen(
 
                 is SavingsAccountApprovalUiState.ShowSavingAccountApprovedSuccessfully ->
                     MifosAlertDialog(
-                        dialogTitle = "OK",
+                        dialogTitle = stringResource(Res.string.status),
                         dialogText = stringResource(Res.string.feature_savings_savings_approved),
                         dismissText = null,
                         onConfirmation = {
@@ -149,6 +152,7 @@ private fun SavingsAccountApprovalContent(
     var reasonForApproval by rememberSaveable {
         mutableStateOf("")
     }
+
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = approvalDate,
         selectableDates = object : SelectableDates {
@@ -192,6 +196,7 @@ private fun SavingsAccountApprovalContent(
         modifier = modifier
             .verticalScroll(scrollState)
             .fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -221,21 +226,25 @@ private fun SavingsAccountApprovalContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .heightIn(44.dp),
-            onClick = {
-                approveLoan.invoke(
-                    SavingsApproval(
-                        approvedOnDate = approvalDate.toString(),
-                        note = reasonForApproval,
-                    ),
-                )
-            },
+        // AFTER (fixed)
+        Box(
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = stringResource(Res.string.feature_savings_save))
+            Button(
+                modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 26.dp),
+                onClick = {
+                    approveLoan.invoke(
+                        SavingsApproval(
+                            approvedOnDate = DateHelper.getDateFormatWithSpaceFromLong1(approvalDate), // formatted date
+                            dateFormat = "dd MMMM yyyy",  // matches DateHelper format
+                            locale = "en",
+                            note = reasonForApproval,
+                        ),
+                    )
+                },
+            ) {
+                Text(text = stringResource(Res.string.feature_savings_save))
+            }
         }
     }
 }

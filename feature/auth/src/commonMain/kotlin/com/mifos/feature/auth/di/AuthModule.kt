@@ -9,10 +9,42 @@
  */
 package com.mifos.feature.auth.di
 
+import com.mifos.core.data.repository.LoginRepository
+import com.mifos.core.data.repositoryImp.LoginRepositoryImp
+import com.mifos.core.domain.useCases.PasswordValidationUseCase
+import com.mifos.core.domain.useCases.UsernameValidationUseCase
+import com.mifos.core.domain.useCases.login.LoginUseCase
+import com.mifos.core.domain.useCases.login.RequestOtpUseCase
+import com.mifos.core.domain.useCases.login.ValidateOtpUseCase
 import com.mifos.feature.auth.login.LoginViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val AuthModule = module {
+
+    single<LoginRepository> {
+        LoginRepositoryImp(
+            dataManagerAuth = get(),   //  DataManagerAuth injected
+        )
+    }
+
+    // ─── UseCases ─────────────────────────────────────────────────
+
+    //  Existing
+    factory { LoginUseCase(
+        loginRepository = get()
+    ) }
+
+    factory { UsernameValidationUseCase() }
+    factory { PasswordValidationUseCase() }
+
+    //  NEW — Add These Two
+    factory { RequestOtpUseCase(authRepository = get()) }
+    factory { ValidateOtpUseCase(authRepository = get()) }
+
+    // ─── ViewModel ────────────────────────────────────────────────
+    //  This stays same — viewModelOf auto-resolves all params
+    viewModelOf(::LoginViewModel)
+
     viewModelOf(::LoginViewModel)
 }

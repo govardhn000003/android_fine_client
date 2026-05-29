@@ -27,6 +27,7 @@ import kotlinx.serialization.Serializable
     ignoredColumns = [],
     tableName = "ClientPayload",
 )
+
 data class ClientPayloadEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Int? = null,

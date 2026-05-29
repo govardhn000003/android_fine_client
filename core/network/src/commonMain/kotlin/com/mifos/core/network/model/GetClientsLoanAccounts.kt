@@ -9,7 +9,9 @@
  */
 package com.mifos.core.network.model
 
+import com.mifos.core.model.objects.account.loan.Currency
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
 /**
  *
@@ -24,9 +26,8 @@ import kotlinx.serialization.Serializable
  * @param status
  */
 
-@Serializable
+/*@Serializable
 data class GetClientsLoanAccounts(
-
     val accountNo: String? = null,
 
     val externalId: String? = null,
@@ -42,5 +43,22 @@ data class GetClientsLoanAccounts(
     val productName: String? = null,
 
     val status: GetClientsLoanAccountsStatus? = null,
+)*/
 
+//  FIXED
+@Serializable
+data class GetClientsLoanAccounts(
+    @SerialName("accountNo") val accountNo: String? = null,
+    @SerialName("externalId") val externalId: String? = null,
+    @SerialName("id") val id: Long? = null,
+    @SerialName("loanCycle") val loanCycle: Int? = null,
+    @SerialName("loanType") val loanType: GetClientsLoanAccountsType? = null,
+    @SerialName("productId") val productId: Long? = null,
+    @SerialName("productName") val productName: String? = null,
+    @SerialName("status") val status: GetClientsLoanAccountsStatus? = null,
+    @SerialName("originalLoan") val originalLoan: Double? = null,   //  Add
+    @SerialName("loanBalance") val loanBalance: Double? = null,     //  Add
+    @SerialName("amountPaid") val amountPaid: Double? = null,       //  Add
+    @SerialName("inArrears") val inArrears: Boolean? = null,        //  Add
+    @SerialName("currency") val currency: Currency? = null,         //  Add
 )

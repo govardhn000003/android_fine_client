@@ -11,6 +11,7 @@ package com.mifos.core.data.repository
 
 import com.mifos.core.common.utils.DataState
 import com.mifos.room.entities.accounts.GroupAccounts
+import com.mifos.room.entities.client.ClientEntity
 import com.mifos.room.entities.group.GroupEntity
 import com.mifos.room.entities.group.GroupWithAssociations
 import kotlinx.coroutines.flow.Flow
@@ -25,4 +26,8 @@ interface GroupDetailsRepository {
     fun getGroupAccounts(groupId: Int): Flow<DataState<GroupAccounts>>
 
     fun getGroupWithAssociations(groupId: Int): Flow<DataState<GroupWithAssociations>>
+
+    suspend fun searchClients(query: String): List<ClientEntity>
+
+    suspend fun addClientToGroup(groupId: Int, clientId: Int)
 }

@@ -15,6 +15,8 @@ import com.mifos.core.common.utils.Page
 import com.mifos.room.dao.ClientDao
 import com.mifos.room.entities.accounts.ClientAccounts
 import com.mifos.room.entities.accounts.loans.LoanAccountEntity
+import com.mifos.room.entities.accounts.loans.LoanStatusEntity
+import com.mifos.room.entities.accounts.loans.LoanTypeEntity
 import com.mifos.room.entities.accounts.savings.SavingsAccountEntity
 import com.mifos.room.entities.client.ClientDateEntity
 import com.mifos.room.entities.client.ClientEntity
@@ -25,6 +27,7 @@ import com.mifos.room.entities.noncore.ColumnValue
 import com.mifos.room.entities.noncore.DataTableEntity
 import com.mifos.room.entities.templates.clients.ClientsTemplateEntity
 import com.mifos.room.entities.templates.clients.OptionsEntity
+import com.mifos.room.mapper.loans.LoanAccountMapper.toDto
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -130,7 +133,7 @@ class ClientDaoHelper(
      * @param clientId       Client Id
      * @return null
      */
-    suspend fun saveClientAccounts(
+    /*suspend fun saveClientAccounts(
         clientAccounts: ClientAccounts,
         clientId: Int,
     ) {
@@ -147,6 +150,63 @@ class ClientDaoHelper(
             clientDao.insertSavingsAccount(updatedSavingsAccount)
         }
     }
+*/
+    // ✅ FIXED saveClientAccounts — map Dto → Entity before saving
+    suspend fun saveClientAccounts(
+        clientAccounts: ClientAccounts,
+        clientId: Int,
+    ) {
+        //  Map LoanAccountDto → LoanAccountEntity before saving to Room
+        val loanAccounts = clientAccounts.loanAccounts.map { dto ->
+            LoanAccountEntity(
+                id = dto.id,
+                clientId = clientId.toLong(),
+                accountNo = dto.accountNo,
+                productId = dto.productId,
+                productName = dto.productName,
+                currency = dto.currency,
+                status = dto.status?.let { statusDto ->
+                    LoanStatusEntity(
+                        id = statusDto.id,
+                        code = statusDto.code,
+                        value = statusDto.value,
+                        pendingApproval = statusDto.pendingApproval,
+                        waitingForDisbursal = statusDto.waitingForDisbursal,
+                        active = statusDto.active,
+                        closedObligationsMet = statusDto.closedObligationsMet,
+                        closedWrittenOff = statusDto.closedWrittenOff,
+                        closedRescheduled = statusDto.closedRescheduled,
+                        closed = statusDto.closed,
+                        overpaid = statusDto.overpaid,
+                    )
+                },
+                loanType = dto.loanType?.let { typeDto ->
+                    LoanTypeEntity(
+                        id = typeDto.id,
+                        code = typeDto.code,
+                        value = typeDto.value,
+                    )
+                },
+                loanCycle = dto.loanCycle,
+                inArrears = dto.inArrears,
+                originalLoan = dto.originalLoan,    // ✅ correctly saved to Room
+                loanBalance = dto.loanBalance,      // ✅ correctly saved to Room
+                amountPaid = dto.amountPaid,        // ✅ correctly saved to Room
+            )
+        }
+
+        //  Save mapped entities to Room
+        for (loanAccount in loanAccounts) {
+            clientDao.insertLoanAccount(loanAccount)
+        }
+
+        // Savings accounts unchanged
+        val savingsAccounts = clientAccounts.savingsAccounts
+        for (savingsAccount: SavingsAccountEntity in savingsAccounts) {
+            val updatedSavingsAccount = savingsAccount.copy(clientId = clientId.toLong())
+            clientDao.insertSavingsAccount(updatedSavingsAccount)
+        }
+    }
 
     /**
      * This Method Read the Table of LoanAccount and SavingAccount and return the List of
@@ -155,6 +215,7 @@ class ClientDaoHelper(
      * @param clientId Client Id
      * @return Return the ClientAccounts according to client Id
      */
+
     fun readClientAccounts(clientId: Int): Flow<ClientAccounts> {
         return combine(
             clientDao.getLoanAccountsByClientId(clientId.toLong()),
@@ -163,6 +224,19 @@ class ClientDaoHelper(
             ClientAccounts(loanAccounts = loanAccounts, savingsAccounts = savingsAccounts)
         }.flowOn(ioDispatcher)
     }
+
+    /*fun readClientAccounts(clientId: Int): Flow<ClientAccounts> {
+
+        return combine(
+            clientDao.getLoanAccountsByClientId(clientId.toLong()),
+            clientDao.getSavingsAccountsByClientId(clientId.toLong()),
+        ) { loanAccounts, savingsAccounts ->
+            val loanAccountsDtoType = loanAccounts.map { loan ->
+                loan.toDto()  // ✅ calls LoanAccountEntity.toDto() mapper
+            }
+            ClientAccounts(loanAccounts = loanAccountsDtoType, savingsAccounts = savingsAccounts)
+        }.flowOn(ioDispatcher)
+    }*/
 
     /**
      * Saving ClientTemplate into Database ClientTemplate_Table

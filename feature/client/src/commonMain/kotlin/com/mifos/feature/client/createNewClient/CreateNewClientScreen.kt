@@ -354,6 +354,7 @@ private fun CreateNewClientContent(
     var showActivateDatepicker by rememberSaveable { mutableStateOf(false) }
     var showImagePickerDialog by rememberSaveable { mutableStateOf(false) }
     var selectedImagePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var hasStaffLoaded by rememberSaveable { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
@@ -386,17 +387,28 @@ private fun CreateNewClientContent(
         }
     }
 
-    LaunchedEffect(key1 = staffInOffices) {
+    LaunchedEffect(staffInOffices) {
+
+        // Skip first initial empty state
+        if (!hasStaffLoaded) {
+            hasStaffLoaded = true //Making it to TRUE for Second time "Not to run this CODE."
+            return@LaunchedEffect
+        }
+
+        // Show snackbar only after actual API load
         if (staffInOffices.isEmpty()) {
+
             snackbarHostState.showSnackbar(
                 message = getString(
                     Res.string.feature_client_no_staff_associated_with_office,
                 ),
             )
+
             staff = ""
             selectedStaffId = 0
         }
     }
+
 
     val activateDatePickerState = rememberDatePickerState(
         initialSelectedDateMillis = activationDate,
@@ -472,6 +484,7 @@ private fun CreateNewClientContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(horizontal = 8.dp)
             .verticalScroll(state = scrollState),
     ) {
         ClientImageSection(selectedImagePath = selectedImagePath) {

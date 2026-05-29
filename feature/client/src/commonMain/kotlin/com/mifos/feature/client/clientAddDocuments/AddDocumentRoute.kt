@@ -12,27 +12,35 @@ package com.mifos.feature.client.clientAddDocuments
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object AddDocumentRoute
+data class AddDocumentRoute(val clientId: Int)
 
 fun NavGraphBuilder.clientAddDocumentGraphRoute(
     navController: NavController,
     navigateBack: () -> Unit,
-    navigateToDocumentPreview: () -> Unit,
+    navigateToDocumentPreview: (Int, Int) -> Unit,
 ) {
-    composable<AddDocumentRoute> {
+    composable<AddDocumentRoute> { backStackEntry ->
+
+        // ✅ Extract route from backStackEntry
+        val route = backStackEntry.toRoute<AddDocumentRoute>()
+
         ClientAddDocumentsScreen(
+            clientId = route.clientId,  // Passing Client ID.
             navController = navController,
             navigateBack = navigateBack,
-            navigateToDocumentPreviewScreen = navigateToDocumentPreview,
+            navigateToDocumentPreviewScreen = { clientId, documentId ->  //  receive both arguments.
+        navigateToDocumentPreview(clientId, documentId)          // ✅ pass both
+    },
         )
     }
 }
 
-fun NavController.navigateToClientAddDocumentRoute() {
-    this.navigate(AddDocumentRoute) {
+fun NavController.navigateToClientAddDocumentRoute(clientId: Int) {
+    this.navigate(AddDocumentRoute(clientId = clientId)) {
         this.popUpTo<AddDocumentRoute>()
     }
 }

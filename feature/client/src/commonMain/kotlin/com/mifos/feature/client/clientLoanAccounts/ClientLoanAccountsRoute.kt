@@ -27,8 +27,8 @@ fun NavGraphBuilder.clientLoanAccountsDestination(
 ) {
     composable<ClientLoanAccountsRoute> {
         ClientLoanAccountsScreenRoute(
-            navigateBack = navigateBack,
-            viewAccount = navigateToViewAccount,
+            navigateBack = { navController.popBackStack() },
+            viewAccount = navigateToViewAccount, // Navigate to the "LoanAccountSummaryScreen".
             makeRepayment = navigateToMakeRepayment,
             navController = navController,
         )

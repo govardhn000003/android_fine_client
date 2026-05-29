@@ -32,4 +32,6 @@
     <string name="feature_document_browse">BROWSE</string>
     <string name="feature_document_permission_granted">Permission to read document granted!!</string>
     <string name="feature_document_permission_denied">Permission to read document denied!!</string>
+    <string name="feature_document_failed_to_update_document">Document update failed.</string>
+
 </resources>

@@ -67,6 +67,7 @@ class ClientIdentifiersListViewModel(
             }
 
             is ClientIdentifiersListAction.ViewDocument -> {
+                    // Sending Navigation or Event.
                 sendEvent(
                     AddNewClientIdentity(
                         id = route.clientId,
@@ -74,6 +75,7 @@ class ClientIdentifiersListViewModel(
                         uniqueKeyForHandleDocument = action.uniqueKeyForHandleDocument,
                     ),
                 )
+
             }
 
             is ClientIdentifiersListAction.DeleteDocument -> {

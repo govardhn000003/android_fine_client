@@ -10,6 +10,7 @@
 package com.mifos.feature.client.clientProfile.components
 
 import androidclient.feature.client.generated.resources.Res
+import androidclient.feature.client.generated.resources.add_e_kyc
 import androidclient.feature.client.generated.resources.client_profile_address_subtitle
 import androidclient.feature.client.generated.resources.client_profile_address_title
 import androidclient.feature.client.generated.resources.client_profile_documents_subtitle
@@ -31,8 +32,10 @@ import androidclient.feature.client.generated.resources.note_add
 import androidclient.feature.client.generated.resources.note_alt
 import androidclient.feature.client.generated.resources.people
 import androidclient.feature.client.generated.resources.sign_language
+import androidclient.feature.client.generated.resources.upload_document
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -41,37 +44,48 @@ sealed class ClientProfileActionItem(
     val subTitle: StringResource,
     val icon: DrawableResource,
 ) {
+    data object EKyc : ClientProfileActionItem(
+        title = Res.string.add_e_kyc,
+        subTitle = Res.string.client_profile_general_subtitle,
+        icon = Res.drawable.upload_document,
+    )
 
     data object General : ClientProfileActionItem(
         title = Res.string.client_profile_general_title,
         subTitle = Res.string.client_profile_general_subtitle,
         icon = Res.drawable.design_services,
     )
+
     data object Address : ClientProfileActionItem(
         title = Res.string.client_profile_address_title,
         subTitle = Res.string.client_profile_address_subtitle,
         icon = Res.drawable.contact_emergency,
     )
+
     data object FamilyMembers : ClientProfileActionItem(
         title = Res.string.client_profile_family_title,
         subTitle = Res.string.client_profile_family_subtitle,
         icon = Res.drawable.people,
     )
+
     data object Identifiers : ClientProfileActionItem(
         title = Res.string.client_profile_identifiers_title,
         subTitle = Res.string.client_profile_identifiers_subtitle,
         icon = Res.drawable.sign_language,
     )
+
     data object Documents : ClientProfileActionItem(
         title = Res.string.client_profile_documents_title,
         subTitle = Res.string.client_profile_documents_subtitle,
         icon = Res.drawable.note_add,
     )
+
     data object Notes : ClientProfileActionItem(
         title = Res.string.client_profile_notes_title,
         subTitle = Res.string.client_profile_notes_subtitle,
         icon = Res.drawable.note_alt,
     )
+
     data object PinpointLocation : ClientProfileActionItem(
         title = Res.string.client_profile_pinpoint_location_title,
         subTitle = Res.string.client_profile_pinpoint_location_subtitle,
@@ -79,7 +93,28 @@ sealed class ClientProfileActionItem(
     )
 }
 
+// ADD these two instead (still top-level, outside any composable):
+private val baseActionItems: ImmutableList<ClientProfileActionItem> =
+    persistentListOf(
+        ClientProfileActionItem.General,
+        ClientProfileActionItem.Address,
+        ClientProfileActionItem.Identifiers,
+        ClientProfileActionItem.Documents,
+        ClientProfileActionItem.Notes,
+        ClientProfileActionItem.PinpointLocation,
+    )
+
+internal fun buildActionItems(hasSavingsAccount: Boolean): ImmutableList<ClientProfileActionItem> =
+    if (hasSavingsAccount) {
+        baseActionItems
+    } else {
+        (persistentListOf(ClientProfileActionItem.EKyc) + baseActionItems).toPersistentList()
+    }
+
+
+/*
 internal val clientsActionItems: ImmutableList<ClientProfileActionItem> = persistentListOf(
+    ClientProfileActionItem.EKyc,
     ClientProfileActionItem.General,
     ClientProfileActionItem.Address,
     ClientProfileActionItem.Identifiers,
@@ -87,3 +122,4 @@ internal val clientsActionItems: ImmutableList<ClientProfileActionItem> = persis
     ClientProfileActionItem.Notes,
     ClientProfileActionItem.PinpointLocation,
 )
+*/

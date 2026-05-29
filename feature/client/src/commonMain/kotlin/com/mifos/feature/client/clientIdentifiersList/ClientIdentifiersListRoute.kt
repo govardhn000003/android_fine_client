@@ -29,7 +29,7 @@ fun NavGraphBuilder.clientIdentifiersListDestination(
         ClientIdentifiersListScreen(
             addNewClientIdentity = addNewClientIdentity,
             onBackPress = onBackPress,
-            navController = navController,
+            navController = navController
         )
     }
 }

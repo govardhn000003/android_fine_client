@@ -51,4 +51,7 @@ data class PostAuthenticationResponse(
     val userId: Long? = null,
 
     val username: String? = null,
+    val shouldRenewPassword: Boolean? = null,
+    val isTwoFactorAuthenticationRequired: Boolean? = null, // Added Recently.
+
 )

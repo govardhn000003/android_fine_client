@@ -17,7 +17,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.format
 import kotlinx.datetime.format.FormatStringsInDatetimeFormats
+import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.byUnicodePattern
+import kotlinx.datetime.format.char
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -65,12 +67,31 @@ object DateHelper {
         return stringBuilder.toString()
     }
 
+    fun getDateAsString1(integersOfDate: List<Int>): String {
+        //logger.d { "ktorClient $integersOfDate" }
+
+        val day = integersOfDate[2].toString().padStart(2, '0')
+        val month = getMonthName(integersOfDate[1])   // January, February, etc.
+        val year = integersOfDate[0]
+
+        return "$day $month $year"
+    }
+
     fun getDateAsString(integersOfDate: List<Long>, pattern: String): String {
         return getFormatConverter(
             currentFormat = FULL_MONTH,
             requiredFormat = pattern,
             dateString = getDateAsString(integersOfDate.map { it.toInt() }),
         )
+    }
+
+    fun List<Int>?.toDateString(): String {
+        return if (this != null && size >= 3) {
+            val (year, month, day) = this
+            "$day/$month/$year"
+        } else {
+            ""
+        }
     }
 
     private val monthMap = mapOf(
@@ -180,7 +201,37 @@ object DateHelper {
         return instant.format(shortMonthFormat)
     }
 
-    /**
+    @OptIn(ExperimentalTime::class)
+    fun getDateFormatWithSpaceFromLong(timeInMillis: Long): String {
+        val instant = Instant.fromEpochMilliseconds(timeInMillis)
+            .toLocalDateTime(TimeZone.currentSystemDefault())
+        val formatter = LocalDateTime.Format {
+            dayOfMonth()
+            char(' ')
+            monthName(MonthNames.ENGLISH_FULL)
+            char(' ')
+            year()
+        }
+
+        return instant.format(formatter)
+    }
+
+    @OptIn(ExperimentalTime::class)
+    fun getDateFormatWithSpaceFromLong1(timeInMillis: Long): String {
+        val date = Instant.fromEpochMilliseconds(timeInMillis)
+            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .date  // extract only date
+
+        val formatter = LocalDate.Format {
+            dayOfMonth()
+            char(' ')
+            monthName(MonthNames.ENGLISH_FULL)
+            char(' ')
+            year()
+        }
+
+        return date.format(formatter)
+    }    /**
      * Input timestamp string in milliseconds
      * Example timestamp "1698278400000"
      * Output examples: "14 April"
@@ -262,6 +313,7 @@ object DateHelper {
      * "Today at 05:41"
      * "Tomorrow at 05:41"
      */
+
     @OptIn(ExperimentalTime::class)
     fun String.toFormattedDateTime(): String {
         // Parse the datetime string
